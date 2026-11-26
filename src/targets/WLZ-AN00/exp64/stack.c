@@ -143,15 +143,36 @@ void do_stamp_stack(uint64_t *buf) {
     /* Let the consumer fire only after the bitmaps have been copied in. */
     atomic_store(&g_consumer_go, 1);
 
-    syscall(__NR_pselect6, PSELECT_NFDS, NULL, wfds, efds, &ts, NULL);
-
-    /* HARD INVARIANT: no syscalls until the chain walk has consumed the
-     * waiter; once consumer completes, park via pause() for zero CPU burn. */
     extern atomic_int g_consumer_done;
-    while (!atomic_load_explicit(&g_consumer_done, memory_order_acquire)) {
-        __asm__ volatile("yield" ::: "memory");
-    }
     for (;;) {
-        pause();
+        syscall(__NR_pselect6, PSELECT_NFDS, NULL, wfds, efds, &ts, NULL);
+
+        if (atomic_load_explicit(&g_consumer_done, memory_order_acquire))
+            break;
+
+        /*
+         * Spurious wake (EINTR) before the chain walk consumed the waiter.
+         * Running any syscall while pi_blocked_on still points at the
+         * stamped waiter would reuse this stack frame and clobber the
+         * payload; instead re-stamp the SAME bytes into fresh bitmaps and
+         * re-park.  This replaces the old userspace yield-spin (which pegged
+         * a core whenever pselect returned early).
+         */
+        memcpy(wfds + 8,  buf + 0, 8);
+        memcpy(wfds + 16, buf + 1, 8);
+        memcpy(wfds + 24, buf + 2, 8);
+        memcpy(wfds + 32, buf + 3, 8);
+        memcpy(efds + 0,  buf + 4, 8);
+        memcpy(efds + 8,  buf + 5, 8);
+        memcpy(efds + 16, buf + 6, 8);
+        memcpy(efds + 24, buf + 7, 8);
+        memcpy(efds + 32, buf + 8, 8);
     }
+
+    /*
+     * Chain consumed.  Return to the caller, which nulls the dangling
+     * pi_blocked_on via a legitimate blocking PI-futex acquisition before
+     * parking with zero CPU.  No syscall is issued here: the caller's cleanup
+     * is what overwrites ->pi_blocked_on, so it is safe by construction.
+     */
 }
