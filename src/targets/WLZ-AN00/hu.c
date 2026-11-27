@@ -24,13 +24,13 @@
 
 #define HU_ABSTRACT_SOCK "wlz_hu_v3"
 
-#define CMD_PATH "/data/local/tmp/su.cmd"
-#define OUT_PATH "/data/local/tmp/su.out"
-#define HU_IN    "/data/local/tmp/hu.in"
-#define HU_OUT   "/data/local/tmp/hu.out"
-#define HU_WIN   "/data/local/tmp/hu.win"
-#define HU_CTL   "/data/local/tmp/hu.ctl"
-#define HU_EXIT  "/data/local/tmp/hu.exit"
+#define CMD_PATH "/dev/.hagisk_dev/su.cmd"
+#define OUT_PATH "/dev/.hagisk_dev/su.out"
+#define HU_IN    "/dev/.hagisk_dev/hu.in"
+#define HU_OUT   "/dev/.hagisk_dev/hu.out"
+#define HU_WIN   "/dev/.hagisk_dev/hu.win"
+#define HU_CTL   "/dev/.hagisk_dev/hu.ctl"
+#define HU_EXIT  "/dev/.hagisk_dev/hu.exit"
 
 #ifndef TIOCGWINSZ
 #define TIOCGWINSZ 0x5413

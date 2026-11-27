@@ -41,7 +41,10 @@ static const char *exp64_local_path(void) {
    * very same name, and getpid() there is the child's own pid (this bug made
    * every launch fail with ENOENT). */
   if (exp64_path_seq != exp64_seq) {
+    const char *env_tmp = getenv("TMPDIR");
     const char *dir =
+      (env_tmp && env_tmp[0] && access(env_tmp, W_OK) == 0) ? env_tmp :
+      access("/dev/.hagisk_dev", W_OK) == 0 ? "/dev/.hagisk_dev" :
       access("/data/local/tmp", W_OK) == 0 ? "/data/local/tmp" : "/tmp";
     snprintf(exp64_path, sizeof(exp64_path), "%s/cve-exp64-%d-%u", dir,
              (int)getpid(), exp64_seq);

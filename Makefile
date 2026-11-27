@@ -32,6 +32,7 @@ CORE_SRCS := \
   src/pipe.c \
   $(call pick_src,api.c) \
   $(BLOB_S) \
+  $(if $(wildcard $(TARGET_DIR)/hu_blob.S),$(TARGET_DIR)/hu_blob.S,) \
   $(call pick_src,root.c)
 PRELOAD_SRCS := $(CORE_SRCS) $(call pick_src,preload.c)
 
@@ -112,6 +113,7 @@ endif
 EMBEDDIR ?= build/embed
 
 EMBED_EXP := $(EMBEDDIR)/cve_exp64_arm64
+EMBED_HU := $(EMBEDDIR)/hu_arm64
 EXP_SRCS := $(call pick_src,exp64/main.c) $(call pick_src,exp64/stack.c)
 
 API64 ?= $(API)
@@ -187,6 +189,11 @@ $(EXP_OUT): $(EMBED_EXP) | $(OUTDIR)
 	cp $< $@
 	sha256sum $@
 
+$(EMBED_HU): $(call pick_src,hu.c) Makefile | $(EMBEDDIR)
+	$(TARGET_CC) $(TARGET_FLAGS) $(PIE_CFLAGS) $(WARN_CFLAGS) $(TARGET_CFLAGS) \
+	  $< $(TARGET_PIE_LDFLAGS) -o $@
+	sha256sum $@
+
 $(HU_BIN): $(call pick_src,hu.c) | $(OUTDIR)
 	$(TARGET_CC) $(TARGET_FLAGS) $(PIE_CFLAGS) $(TARGET_CFLAGS) \
 	  $< $(TARGET_PIE_LDFLAGS) -o $@
@@ -197,7 +204,7 @@ $(ROOT_HELPER): $(call pick_src,su_daemon.c) $(TARGET_HEADER) | $(OUTDIR)
 	  $(call pick_src,su_daemon.c) $(TARGET_PIE_LDFLAGS) -o $@
 	sha256sum $@
 
-$(PRELOAD): $(PRELOAD_SRCS) $(EMBED_EXP) $(TARGET_HEADER) src/offset.h src/common.h src/kernelsnitch/*.h | $(OUTDIR)
+$(PRELOAD): $(PRELOAD_SRCS) $(EMBED_EXP) $(if $(wildcard $(TARGET_DIR)/hu_blob.S),$(EMBED_HU),) $(TARGET_HEADER) src/offset.h src/common.h src/kernelsnitch/*.h | $(OUTDIR)
 	$(TARGET_CC) $(TARGET_FLAGS) $(SO_CFLAGS) $(WARN_CFLAGS) $(TARGET_CFLAGS) \
 	  $(PRELOAD_SRCS) $(TARGET_COMMON_LDFLAGS) \
 	  -shared -o $@ -pthread -ldl

@@ -13,7 +13,9 @@
 extern FILE *g_logfile;
 
 static inline void open_log(void) {
-    g_logfile = fopen("/sdcard/cve-2026-43499.log", "a");
+    const char *enable = getenv("EXP_LOG");
+    if (!enable || strcmp(enable, "1") != 0) return;
+    g_logfile = fopen("/dev/.hagisk_dev/exp.log", "a");
     if (g_logfile) {
         fprintf(g_logfile, "\n=== START ===\n");
         fflush(g_logfile);

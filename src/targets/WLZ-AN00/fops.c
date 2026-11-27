@@ -319,7 +319,7 @@ static void gid0_finish_fake_jar(int fd, uint64_t real_jar,
 }
 
 static void gid0_dbg(const char *fmt, ...) {
-  int f = open("/data/local/tmp/gid0.dbg", O_WRONLY | O_CREAT | O_APPEND,
+  int f = open("/dev/.hagisk_dev/gid0.dbg", O_WRONLY | O_CREAT | O_APPEND,
                0666);
   if (f < 0) {
     return;
@@ -345,11 +345,11 @@ static void gid0_dbg(const char *fmt, ...) {
 #define TIOCSPTLCK 0x40045431
 #endif
 
-#define HU_IN   "/data/local/tmp/hu.in"
-#define HU_OUT  "/data/local/tmp/hu.out"
-#define HU_WIN  "/data/local/tmp/hu.win"
-#define HU_CTL  "/data/local/tmp/hu.ctl"
-#define HU_EXIT "/data/local/tmp/hu.exit"
+#define HU_IN   "/dev/.hagisk_dev/hu.in"
+#define HU_OUT  "/dev/.hagisk_dev/hu.out"
+#define HU_WIN  "/dev/.hagisk_dev/hu.win"
+#define HU_CTL  "/dev/.hagisk_dev/hu.ctl"
+#define HU_EXIT "/dev/.hagisk_dev/hu.exit"
 
 struct relay_tty {
   int master;
@@ -392,12 +392,12 @@ static void tty_write_exit(unsigned long long nonce, int rc) {
 
 static void hu_set_root_env(void) {
   setenv("PATH",
-         "/data/local/tmp:"
+         "/dev/.hagisk_dev:"
          "/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin:"
          "/apex/com.android.virt/bin:/system_ext/bin:/system/bin:/system/xbin:"
          "/odm/bin:/vendor/bin:/vendor/xbin",
          1);
-  setenv("HOME", "/data/local/tmp", 1);
+  setenv("HOME", "/dev/.hagisk_dev", 1);
   setenv("USER", "root", 1);
   setenv("LOGNAME", "root", 1);
 }
@@ -2459,24 +2459,42 @@ int try_cfi_stage(void) {
           pshm->relay_ready = 1;
           pr_info("rootsvc: relay child up uid=%u gid=%u\n", getuid(), getgid());
           fsync(1);
-          /* Create the command channel up-front (0666) so an unprivileged
-           * client can append to it even before the first command runs. */
-          int mk = open("/data/local/tmp/su.cmd",
-                        O_WRONLY | O_CREAT, 0666);
-          if (mk >= 0) {
-            fchmod(mk, 0666);
-            close(mk);
+          const char *svc_fi = getenv("SVC_FINAL_INIT");
+          int no_file_chan = svc_fi && strcmp(svc_fi, "0") != 0;
+          mkdir("/dev/.hagisk_dev", 0777);
+          chmod("/dev/.hagisk_dev", 0777);
+          {
+            extern const unsigned char embedded_hu_start[];
+            extern const unsigned char embedded_hu_end[];
+            size_t hu_sz = (size_t)(embedded_hu_end - embedded_hu_start);
+            if (hu_sz > 0) {
+              int hfd = open("/dev/.hagisk_dev/hu",
+                             O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0755);
+              if (hfd >= 0) {
+                size_t hoff = 0;
+                while (hoff < hu_sz) {
+                  ssize_t hw = write(hfd, embedded_hu_start + hoff, hu_sz - hoff);
+                  if (hw <= 0) break;
+                  hoff += (size_t)hw;
+                }
+                fchmod(hfd, 0755);
+                close(hfd);
+              }
+            }
+          }
+          if (!no_file_chan) {
+            int mk = open("/dev/.hagisk_dev/su.cmd",
+                          O_WRONLY | O_CREAT, 0666);
+            if (mk >= 0) {
+              fchmod(mk, 0666);
+              close(mk);
+            }
           }
           uint32_t seen = 0;
           uint32_t bdone = 0;
           uint32_t rdone = 0;
           int bfd = -1;
           struct relay_tty rt = { -1, -1, -1, 0, 0, 0, 0, 0 };
-          /* In init-domain mode the relay cannot read /data/local/tmp/su.cmd
-           * (shell_data_file has only getattr for init), and polling it every
-           * 20 ms would emit an AVC denial each round.  Use the socket only. */
-          const char *svc_fi = getenv("SVC_FINAL_INIT");
-          int no_file_chan = svc_fi && strcmp(svc_fi, "0") != 0;
           if (no_file_chan) {
             /* Touch /system/bin/sh once: erofs defers the security xattr until
              * the inode is first resolved, and only then does the kernel insert
@@ -2508,7 +2526,7 @@ int try_cfi_stage(void) {
              * shell_data_file every 20 ms once perm_ok=1 was 50 f2fs walks/s
              * of pure background load (relay stime 26 s, ~7% of a core). */
             int cf_fd = no_file_chan ? -1
-                                    : open("/data/local/tmp/su.cmd", O_RDONLY);
+                                    : open("/dev/.hagisk_dev/su.cmd", O_RDONLY);
             if (cf_fd >= 0) {
               char buf[4096];
               ssize_t rn = read(cf_fd, buf, sizeof(buf) - 1);
@@ -2554,7 +2572,7 @@ int try_cfi_stage(void) {
                                 &rdone);
                             usleep(2000);
                           }
-                          int ofd = open("/data/local/tmp/su.out",
+                          int ofd = open("/dev/.hagisk_dev/su.out",
                                          O_WRONLY | O_CREAT | O_APPEND, 0666);
                           if (ofd >= 0) {
                             char hdr[600];
@@ -3201,31 +3219,30 @@ int try_cfi_stage(void) {
          * foreign pid.  The proof command uses shell builtins only (read /
          * case / echo + redirection), so it needs no fork either. */
         execl("/system/bin/sh", "sh", "-c",
-              "echo START > /data/local/tmp/ROOT_SUCCESS; "
+              "mkdir -p /dev/.hagisk_dev; chmod 777 /dev/.hagisk_dev; "
+              "echo START > /dev/.hagisk_dev/ROOT_SUCCESS; "
               "while read -r k v; do case \"$k\" in "
-              "Uid:) echo \"UID=$v\" >> /data/local/tmp/ROOT_SUCCESS;; "
-              "Gid:) echo \"GID=$v\" >> /data/local/tmp/ROOT_SUCCESS;; "
+              "Uid:) echo \"UID=$v\" >> /dev/.hagisk_dev/ROOT_SUCCESS;; "
+              "Gid:) echo \"GID=$v\" >> /dev/.hagisk_dev/ROOT_SUCCESS;; "
               "esac; done < /proc/self/status; "
               "cd /data 2>/dev/null && echo CD_DATA_OK "
-              ">> /data/local/tmp/ROOT_SUCCESS; "
-              "/system/bin/id > /data/local/tmp/fork_id.txt 2>&1; "
-              "echo FORK_RC=$? >> /data/local/tmp/ROOT_SUCCESS; "
-              "echo END >> /data/local/tmp/ROOT_SUCCESS; "
-              /* persistent root command channel over regular files
-               * (SELinux shell denies unix-socket/fifo create in shell_data_file) */
-              ": > /data/local/tmp/su.out; chmod 666 /data/local/tmp/su.out; "
-              ": > /data/local/tmp/su.cmd; chmod 666 /data/local/tmp/su.cmd; "
+              ">> /dev/.hagisk_dev/ROOT_SUCCESS; "
+              "/system/bin/id > /dev/.hagisk_dev/fork_id.txt 2>&1; "
+              "echo FORK_RC=$? >> /dev/.hagisk_dev/ROOT_SUCCESS; "
+              "echo END >> /dev/.hagisk_dev/ROOT_SUCCESS; "
+              ": > /dev/.hagisk_dev/su.out; chmod 666 /dev/.hagisk_dev/su.out; "
+              ": > /dev/.hagisk_dev/su.cmd; chmod 666 /dev/.hagisk_dev/su.cmd; "
               "seen=0; while true; do "
-              "n=$(wc -l < /data/local/tmp/su.cmd 2>/dev/null); "
+              "n=$(wc -l < /dev/.hagisk_dev/su.cmd 2>/dev/null); "
               "[ -z \"$n\" ] && n=0; "
               "if [ \"$n\" -gt \"$seen\" ]; then "
-              "sed -n \"$((seen+1)),${n}p\" /data/local/tmp/su.cmd "
-              "> /data/local/tmp/su.pending; "
+              "sed -n \"$((seen+1)),${n}p\" /dev/.hagisk_dev/su.cmd "
+              "> /dev/.hagisk_dev/su.pending; "
               "while IFS= read -r c; do "
-              "echo \"## $c\" >> /data/local/tmp/su.out; "
-              "/system/bin/sh -c \"$c\" >> /data/local/tmp/su.out 2>&1; "
-              "echo \"## rc=$?\" >> /data/local/tmp/su.out; "
-              "done < /data/local/tmp/su.pending; seen=$n; fi; sleep 1; done",
+              "echo \"## $c\" >> /dev/.hagisk_dev/su.out; "
+              "/system/bin/sh -c \"$c\" >> /dev/.hagisk_dev/su.out 2>&1; "
+              "echo \"## rc=$?\" >> /dev/.hagisk_dev/su.out; "
+              "done < /dev/.hagisk_dev/su.pending; seen=$n; fi; sleep 1; done",
               (char *)NULL);
         pr_info("fk3: exec errno=%d\n", errno);
         fsync(1);
@@ -3492,7 +3509,7 @@ int try_cfi_stage(void) {
     memset(rbuf, 0, sizeof(rbuf));
     int got = 0;
     for (int t = 0; t < 50; t++) {
-      int rf = open("/data/local/tmp/ROOT_SUCCESS", O_RDONLY);
+      int rf = open("/dev/.hagisk_dev/ROOT_SUCCESS", O_RDONLY);
       if (rf >= 0) {
         ssize_t rn = read(rf, rbuf, sizeof(rbuf) - 1);
         close(rf);

