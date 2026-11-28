@@ -281,3 +281,10 @@ uid=0(root) gid=0(root) groups=0(root),1000(system),2000(shell) context=u:r:shel
 **回归验证**：full exploit `attempt=1/16 elapsed_ms=18700`、`hu deploy ok=1 cgroup_root=1`、`hu -c id`→`uid=0(root)`；浸泡 root=0 至 uptime≈328s（越过 310s 窗口）。
 
 **结论修正**：A 的"per-CPU freelist 根治"与 B 的"pipe 预验证"在本机**不可行**（slab 读被 usercopy 挡且开关只读；vmemmap 读 fault）。当前最优可行解 = fake_task 加固 + `ret=0` 可重试 + 窗口收紧；stamp panic 与 reclaim miss 同源（payload 页非自有），只能缓解、不能证明为零。
+
+### 7.7 第三轮全量 review（死代码扫描 + exp64 微优化）
+
+- 死代码扫描：对 fops/util/main/preload/hu/root/api/slide/pipe/exp64-main/exp64-stack 逐文件开 `-Wunused-function -Wunused-variable` 编译，**零告警**（前两轮已清尽）。
+- `exp64/main.c`：`pread` 后立即 `close(buf_fd)`（消除继承 memfd 泄漏）；consumer park 轮询 `usleep(200)→100`，parked 命中后更快触发，缩小 waiter 被抢占窗口。
+- `exp64/stack.c` 复核：单 pipe + 高位 writer、dup2 失败回退、EINTR re-stamp 均正确；残留 stamp 竞态为固有（pselect 返回与 re-park 之间的极窗），不可消除。
+- pipe 路由确认死代码（`install_pipe_physrw` 无调用者 ⇒ `pipe_prepare_request` 永不置位），因属共享 `src/pipe.c` 且失败即 graceful return，保留不删以避免跨目标回归。

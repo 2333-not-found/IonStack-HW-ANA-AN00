@@ -333,7 +333,7 @@ static void *consumer_thread(void *arg __attribute__((unused))) {
         parked = thread_sleeping(tid);
         if (parked == 1)
             break;
-        usleep(200);
+        usleep(100);
     }
     if (atomic_load(&g_stamp_failed)) {
         pr_warning("consumer: stamp failed before park; not triggering\n");
@@ -422,6 +422,7 @@ int main(int argc, char **argv) {
     /* Read the payload from the inherited memfd (see exp_stack_once). */
     int buf_fd = atoi(argv[1]);
     ssize_t n = pread(buf_fd, g_payload_buffer, EXP_BUFFER_BYTES, 0);
+    close(buf_fd);
     if (n != EXP_BUFFER_BYTES) {
         pr_warning("buffer fd %d unreadable: pread=%zd errno=%d\n",
                    buf_fd, n, errno);
