@@ -407,6 +407,10 @@ int resolve_vmemmap_base(int fd) {
     return 0;
   }
 
+  /* NB: a constant-VMEMMAP_START shortcut was tried and REVERTED: reading
+   * struct page / vmemmap through the configfs primitive faults on WLZ
+   * (pstore oops in __arch_copy_to_user), so the pipe phys-r/w gate cannot
+   * validate pages here.  Keep the mem_section walk (fails gracefully). */
   long s_a = -1, s_b = -1;
   uint64_t coded_a = 0, coded_b = 0;
   for (int idx = 0; idx < 16 && s_b < 0; idx++) {
@@ -767,6 +771,7 @@ int pipe_write64(int fd, uintptr_t direct_addr, uint64_t value) {
 }
 
 int install_pipe_physrw(int fd) {
+  pr_info("phys step: install enter pipebuf_page_base=%016zx\n", pipebuf_page_base);
   if (pipebuf_page_base == 0) {
     atomic_store(&pipe_prepare_done, 0);
     atomic_store(&pipe_prepare_request, 1);

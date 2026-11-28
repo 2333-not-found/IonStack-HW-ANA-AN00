@@ -262,3 +262,22 @@ uid=0(root) gid=0(root) groups=0(root),1000(system),2000(shell) context=u:r:shel
 - **固有限制（非缺陷，不再继续修）**：
   1. reclaim 命中是概率性的：`/proc/buddyinfo`、`/proc/pagetypeinfo` 被 SELinux 拒，absorb 只能盲吸；加大上限（1600 对 / 8192 页）提高命中率但非 100%。miss 时走 exit 3 + poison，同 boot 不重试，**不 panic**。
   2. fake-jar 的多 CPU 暴露窗口已压到 ~100µs 但非零；根治需读 real_jar 内部字段，被 HARDENED_USERCOPY 阻断（见 7.1 B），当前以收紧窗口为最优可行解。
+
+### 7.6 第二轮反汇编 + 实机复核（推翻与修正）
+
+**live 证实（kallsyms + CFI 后 diag 读回）**：`usercopy_fallback=0`、`panic_on_warn=0`、`memstart=0`、`vabits=39`；偏移 `usercopy_fallback=+0x26204cc`、`bypass=+0x126206b8`、`panic_on_warn=+0x3482de4`、`__per_cpu_offset=+0x34835f0`、`cred_jar=+0x3c846d0` 全部与反汇编一致；`__per_cpu_offset[i]=base_pcpu+i*0x21000`（线性区、非 slab）。
+
+**推翻的设想（均实机证伪）**：
+1. "翻 `usercopy_fallback`/`bypass` 开 slab 读"：两开关皆 `__ro_after_init`/PRMEM。写 fallback → `write to read-only` panic；读 bypass → translation fault。**翻不动**。
+2. "pipe 物理写加白名单 / 注入 per-CPU freelist 根治 A"：建立 pipe phys-r/w 需经 configfs 读 struct page/vmemmap，**该读在 WLZ 上 fault**（`__arch_copy_to_user` oops）。pipe 路线不可用，已回退常量 vmemmap 与 DIAG_PIPE。
+
+**上次 stamp panic 归因（反汇编）**：`try_to_wake_up+0x740` = `ldr x9,[x8]`，`x8=p->cpus_ptr`(**task+0x4a8**)=NULL；状态门在 `p->__state`(**task+0x18**)。fake_task 未设 cpus_ptr ⇒ 一旦被 wake 即 NULL deref。
+
+**本轮落地修复**：
+1. `util.c` fake_task 加固：`__state(+0x18)=0`、`on_rq(+0x4a4)=0`、`cpus_ptr(+0x4a8)=cpu_possible_mask(+0x3482e08)`，消除 wake-on-fake_task 的 NULL deref。
+2. `fops.c` CFI `pread==0`（真实 ashmem EOF = misc.fops 未被改）判为 `not_hijacked`，**不 poison、同 boot 安全重试**；仅 hijacked-but-wrong（ret>0 mismatch / ret<0）才 restore+poison。实测一次 `ret=0` miss 后重试命中。
+3. 保留 `DIAG_READ`（只读 .data/.bss，安全）；移除 DIAG_PIPE 与常量 vmemmap。
+
+**回归验证**：full exploit `attempt=1/16 elapsed_ms=18700`、`hu deploy ok=1 cgroup_root=1`、`hu -c id`→`uid=0(root)`；浸泡 root=0 至 uptime≈328s（越过 310s 窗口）。
+
+**结论修正**：A 的"per-CPU freelist 根治"与 B 的"pipe 预验证"在本机**不可行**（slab 读被 usercopy 挡且开关只读；vmemmap 读 fault）。当前最优可行解 = fake_task 加固 + `ret=0` 可重试 + 窗口收紧；stamp panic 与 reclaim miss 同源（payload 页非自有），只能缓解、不能证明为零。

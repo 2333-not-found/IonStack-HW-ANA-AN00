@@ -323,6 +323,15 @@
 #define FAKE_TASK_PI_WAITERS_OFF    0x08e8  /* &task->pi_waiters (add x8, x19, #0x8e8) */
 #define FAKE_TASK_PI_TOP_TASK_OFF   0x08f0  /* &task->pi_top_task (ldr x8, [x19, #2288]) */
 #define FAKE_TASK_PI_BLOCKED_ON_OFF 0x0900  /* &task->pi_blocked_on (ldr x27, [x19, #2304]) */
+/* try_to_wake_up (0x12e7cc): state gate ldr x8,[x19,#0x18]; on_rq cmp #2 at
+ * +0x4a4; cpus_ptr ldr x8,[x19,#0x4a8] then ldr x9,[x8] at +0x740 (the NULL
+ * deref in the stamp panic).  Provide a real cpumask so a wake on fake_task
+ * cannot fault on cpus_ptr==NULL. */
+#define FAKE_TASK_STATE_OFF       0x0018
+#define FAKE_TASK_ON_RQ_OFF       0x04a4
+#define FAKE_TASK_CPUS_PTR_OFF    0x04a8
+#define CPU_POSSIBLE_MASK_OFF     0x03482e08ULL
+#define CPU_POSSIBLE_MASK         (KIMAGE_TEXT_BASE + CPU_POSSIBLE_MASK_OFF)
 
 /* ---- configfs buffer-private overlay offsets ----
  * struct configfs_buffer on THIS kernel (verified by disassembling
