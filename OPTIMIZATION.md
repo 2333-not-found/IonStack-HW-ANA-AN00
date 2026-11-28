@@ -1,7 +1,7 @@
 # WLZ-AN00 exp 代码审查与优化记录
 
 更新时间：2026-11-28
-范围：`IonStack-HW/src/targets/WLZ-AN00/**`、`src/pipe.c`、`src/common.h`、`Makefile`
+范围：`IonStack-HW/src/targets/WLZ-AN00/**`、`src/vmemmap.c`（原 `src/pipe.c`，pipe 死路由已删除后更名）、`src/common.h`、`Makefile`
 约束：不改变既有利用路径与业务语义；所有改动必须在设备上重新验证。
 
 ---
@@ -10,7 +10,7 @@
 
 | 项目 | 结果 |
 |---|---|
-| 通读范围 | 10,294 行（fops.c 3,829 / util.c 1,720 / pipe.c 855 / hu.c 537 / exp64 654 / 其余头文件与装配） |
+| 通读范围 | 10,294 行（fops.c 3,829 / util.c 1,720 / pipe.c 855〔历史基线；该文件后更名为 vmemmap.c，pipe 死路由删除〕 / hu.c 537 / exp64 654 / 其余头文件与装配） |
 | 基线构建 | `make -B preload`，无 error |
 | 基线产物 | `cve-2026-43499` 2,432,952 B；`cve-exp64` 2,236,088 B |
 | 基线告警 | `-Wno-unused-function/-Wsign-compare/-Wunused-parameter` 掩盖了死代码类告警 |
@@ -288,7 +288,7 @@ uid=0(root) gid=0(root) groups=0(root),1000(system),2000(shell) context=u:r:shel
 - 死代码扫描：对 fops/util/main/preload/hu/root/api/slide/pipe/exp64-main/exp64-stack 逐文件开 `-Wunused-function -Wunused-variable` 编译，**零告警**（前两轮已清尽）。
 - `exp64/main.c`：`pread` 后立即 `close(buf_fd)`（消除继承 memfd 泄漏）；consumer park 轮询 `usleep(200)→100`，parked 命中后更快触发，缩小 waiter 被抢占窗口。
 - `exp64/stack.c` 复核：单 pipe + 高位 writer、dup2 失败回退、EINTR re-stamp 均正确；残留 stamp 竞态为固有（pselect 返回与 re-park 之间的极窗），不可消除。
-- pipe 路由确认死代码（`install_pipe_physrw` 无调用者 ⇒ `pipe_prepare_request` 永不置位），因属共享 `src/pipe.c` 且失败即 graceful return，保留不删以避免跨目标回归。
+- pipe 路由确认死代码（`install_pipe_physrw` 无调用者 ⇒ `pipe_prepare_request` 永不置位），因属共享 `src/pipe.c` 且失败即 graceful return，当时保留不删以避免跨目标回归。（后续清理已落地：pipe phys-r/w 死路由整体删除，`src/pipe.c` 更名为 `src/vmemmap.c`，仅保留 sparsemem/vmemmap/struct-page 地址支持；`main.c`/`common.h` 中相应 pipe 声明与编排同步移除。）
 
 ### 7.8 架构化：target 抽象层集中（便于移植其它 HW 5.10.43）
 

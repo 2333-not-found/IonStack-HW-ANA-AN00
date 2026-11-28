@@ -87,7 +87,7 @@ int hvc_write_at(struct hvc_rw *h, uintptr_t va, const void *data,
  * (not slab/page-cache/anon).  Returns up to `want` 32KB-aligned VAs. */
 extern uintptr_t phys_memstart;
 extern uintptr_t vmemmap_runtime;
-int resolve_vmemmap_base(int fd); /* pipe.c: from mem_section[]; called by
+int resolve_vmemmap_base(int fd); /* vmemmap.c: from mem_section[]; called by
                                    * hvc3_find_owned.  Fails on WLZ: the
                                    * section-array roots are kmalloc'd (8B
                                    * align) but relaxing the page-align gate

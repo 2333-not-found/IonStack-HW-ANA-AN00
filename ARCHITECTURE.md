@@ -16,7 +16,8 @@
 │ relay/pty/hu  │ policydb/sidtab   │ + owned-page scan      │
 ├───────────────┴───────────────────┴────────────────────────┤
 │ primitive/support  util.c(reclaim/groom) slide.c(KASLR)      │
-│                    pipe.c(死路由,保留) exp64/(stamp/trigger)  │
+│                    vmemmap.c(sparsemem/struct-page 支持)      │
+│                    exp64/(stamp/trigger)                      │
 ├────────────────────────────────────────────────────────────┤
 │ target description  target.h  (唯一设备相关单点)             │
 │   符号偏移 / 结构偏移 / slab-DRAM 几何 / SELinux 布局 / payload│
@@ -35,6 +36,7 @@
 | `hvc_rw.c` | configfs 16MB 块加速 arb-rw、owned-page 校验扫描、iomem 边界 | `struct hvc_rw`、`hvc_forge/read_at/write_at/read64`、`hvc3_find_owned`、`hvc3_page_held` | 不做 SELinux 语义 |
 | `util.c` | reclaim/groom、kernelsnitch、configfs 单次原语、payload 组装 | `prepare_good_kernel_page`、`configfs_read/write_once` | — |
 | `slide.c` | KASLR slide 泄漏 | `slide_leak_kernel_base` | — |
+| `vmemmap.c` | sparsemem/vmemmap/struct-page 地址支持：mem_section 行走解析 vmemmap 基址、linear-map↔struct page 换算、section 存在性校验 | `resolve_vmemmap_base`、`direct_to_page`、`page_to_direct`、`direct_to_head_page`、`wlz_va_page_ok`、`phys_memstart`、`vmemmap_runtime` | 不做 phys-r/w（原 pipe 死路由已删除） |
 | `exp64/` | stamp/trigger（waiter/owner/consumer/clean） | `do_stamp_stack`、`exp_stack_once` | — |
 | `target.h` | 全部设备相关常量（见 §4） | 宏 | 不含逻辑 |
 
@@ -67,5 +69,5 @@
 ## 5. 已知硬约束（不可在本机消除，见 OPTIMIZATION.md §7.6）
 
 - slab 读被 HARDENED_USERCOPY 挡；`usercopy_fallback`/`bypass` 只读（PRMEM）⇒ 无法开 slab 读。
-- vmemmap/struct-page 经 configfs 读会 fault ⇒ pipe phys-r/w 路由不可用（保留为死代码）。
+- vmemmap/struct-page 经 configfs 读会 fault ⇒ pipe phys-r/w 路由不可用（死代码已删除；`vmemmap.c` 仅保留 sparsemem/struct-page 地址支持）。
 - reclaim 命中概率性；stamp/trigger 极窗竞态固有。当前以 fake_task 加固 + `ret=0` 可重试 + 窗口收紧为最优可行解。

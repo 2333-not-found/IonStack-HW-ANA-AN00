@@ -16,7 +16,6 @@ $(if $(wildcard $(TARGET_DIR)/$(1)),$(TARGET_DIR)/$(1),src/$(1))
 endef
 
 PRELOAD := $(OUTDIR)/cve-2026-43499
-ROOT_HELPER := $(OUTDIR)/cve-2026-43499-root
 HU_BIN := $(OUTDIR)/hu
 
 # ── Embedded 64-bit (arm64-v8a) exploit stage ────────────────────────
@@ -32,7 +31,7 @@ CORE_SRCS := \
   $(call pick_src,relay.c) \
   $(call pick_src,hvc_rw.c) \
   $(call pick_src,selinux_spoof.c) \
-  src/pipe.c \
+  src/vmemmap.c \
   $(call pick_src,api.c) \
   $(BLOB_S) \
   $(if $(wildcard $(TARGET_DIR)/hu_blob.S),$(TARGET_DIR)/hu_blob.S,) \
@@ -163,13 +162,11 @@ TARGET_CFLAGS := -DTARGET_CONFIG_H=\"targets/$(PROJECT)/target.h\" -I$(TARGET_DI
 
 .DEFAULT_GOAL := preload
 
-.PHONY: all preload root-helper hu info clean list-projects
+.PHONY: all preload hu info clean list-projects
 
 all: preload hu
 
 preload: $(PRELOAD) $(EXP_OUT)
-
-root-helper: $(ROOT_HELPER)
 
 hu: $(HU_BIN)
 
@@ -203,11 +200,6 @@ $(HU_BIN): $(call pick_src,hu.c) | $(OUTDIR)
 	  $< $(TARGET_PIE_LDFLAGS) -o $@
 	sha256sum $@
 
-$(ROOT_HELPER): $(call pick_src,su_daemon.c) $(TARGET_HEADER) | $(OUTDIR)
-	$(TARGET_CC) $(TARGET_FLAGS) $(PIE_CFLAGS) $(TARGET_CFLAGS) \
-	  $(call pick_src,su_daemon.c) $(TARGET_PIE_LDFLAGS) -o $@
-	sha256sum $@
-
 $(PRELOAD): $(PRELOAD_SRCS) $(EMBED_EXP) $(if $(wildcard $(TARGET_DIR)/hu_blob.S),$(EMBED_HU),) $(TARGET_HEADER) src/offset.h src/common.h src/kernelsnitch/*.h | $(OUTDIR)
 	$(TARGET_CC) $(TARGET_FLAGS) $(SO_CFLAGS) $(WARN_CFLAGS) $(TARGET_CFLAGS) \
 	  $(PRELOAD_SRCS) $(TARGET_COMMON_LDFLAGS) \
@@ -223,7 +215,6 @@ info:
 	@echo "TARGET_COMMON_LDFLAGS=$(TARGET_COMMON_LDFLAGS)"
 	@echo "TARGET_PIE_LDFLAGS=$(TARGET_PIE_LDFLAGS)"
 	@echo "PRELOAD=$(PRELOAD)"
-	@echo "ROOT_HELPER=$(ROOT_HELPER)"
 	@echo "CORE_SRCS=$(CORE_SRCS)"
 
 list-projects:
