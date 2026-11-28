@@ -26,11 +26,11 @@
 
 #define CMD_PATH "/dev/.hagisk_dev/su.cmd"
 #define OUT_PATH "/dev/.hagisk_dev/su.out"
-#define HU_IN    "/dev/.hagisk_dev/hu.in"
-#define HU_OUT   "/dev/.hagisk_dev/hu.out"
-#define HU_WIN   "/dev/.hagisk_dev/hu.win"
-#define HU_CTL   "/dev/.hagisk_dev/hu.ctl"
-#define HU_EXIT  "/dev/.hagisk_dev/hu.exit"
+#define HU_IN "/dev/.hagisk_dev/hu.in"
+#define HU_OUT "/dev/.hagisk_dev/hu.out"
+#define HU_WIN "/dev/.hagisk_dev/hu.win"
+#define HU_CTL "/dev/.hagisk_dev/hu.ctl"
+#define HU_EXIT "/dev/.hagisk_dev/hu.exit"
 
 #ifndef TIOCGWINSZ
 #define TIOCGWINSZ 0x5413
@@ -85,8 +85,10 @@ static int run_socket_tty(int sock_fd) {
   ws.ws_row = 24;
   ws.ws_col = 80;
   ioctl(STDIN_FILENO, TIOCGWINSZ, &ws);
-  if (ws.ws_row == 0) ws.ws_row = 24;
-  if (ws.ws_col == 0) ws.ws_col = 80;
+  if (ws.ws_row == 0)
+    ws.ws_row = 24;
+  if (ws.ws_col == 0)
+    ws.ws_col = 80;
 
   char hdr[5];
   hdr[0] = 'T';
@@ -121,26 +123,31 @@ static int run_socket_tty(int sock_fd) {
     pfds[1].revents = 0;
     int pr = poll(pfds, 2, -1);
     if (pr < 0) {
-      if (errno == EINTR) continue;
+      if (errno == EINTR)
+        continue;
       break;
     }
     if (pfds[0].revents & POLLIN) {
       ssize_t r = read(STDIN_FILENO, b, sizeof(b));
-      if (r <= 0) break;
+      if (r <= 0)
+        break;
       ssize_t off = 0;
       while (off < r) {
         ssize_t w = write(sock_fd, b + off, (size_t)(r - off));
-        if (w <= 0) break;
+        if (w <= 0)
+          break;
         off += w;
       }
     }
     if (pfds[1].revents & POLLIN) {
       ssize_t r = read(sock_fd, b, sizeof(b));
-      if (r <= 0) break;
+      if (r <= 0)
+        break;
       ssize_t off = 0;
       while (off < r) {
         ssize_t w = write(STDOUT_FILENO, b + off, (size_t)(r - off));
-        if (w <= 0) break;
+        if (w <= 0)
+          break;
         off += w;
       }
     }
@@ -175,8 +182,10 @@ static int run_socket_cmd(int sock_fd, const char *cmd) {
   char buf[4096];
   for (;;) {
     ssize_t r = read(sock_fd, buf, sizeof(buf));
-    if (r < 0 && errno == EINTR) continue;
-    if (r <= 0) break;
+    if (r < 0 && errno == EINTR)
+      continue;
+    if (r <= 0)
+      break;
     write(STDOUT_FILENO, buf, (size_t)r);
   }
   close(sock_fd);
@@ -186,9 +195,7 @@ static int run_socket_cmd(int sock_fd, const char *cmd) {
 /* Fallback file-based helpers */
 static int write_file(const char *path, const void *data, size_t len,
                       int truncate_first) {
-  int fd = open(path, O_WRONLY | O_CREAT |
-                          (truncate_first ? O_TRUNC : O_APPEND),
-                0666);
+  int fd = open(path, O_WRONLY | O_CREAT | (truncate_first ? O_TRUNC : O_APPEND), 0666);
   if (fd < 0) {
     return -1;
   }
@@ -226,16 +233,17 @@ static int run_file_tty(void) {
   signal(SIGWINCH, on_winch);
   g_winch = 0;
 
-  unsigned long long nonce =
-      ((unsigned long long)time(NULL) << 20) ^
-      ((unsigned long long)getpid() << 4) ^ 0x5a5a5ULL;
+  unsigned long long nonce = ((unsigned long long)time(NULL) << 20) ^
+                             ((unsigned long long)getpid() << 4) ^ 0x5a5a5ULL;
   struct winsize ws;
   memset(&ws, 0, sizeof(ws));
   ws.ws_row = 24;
   ws.ws_col = 80;
   ioctl(STDIN_FILENO, TIOCGWINSZ, &ws);
-  if (ws.ws_row == 0) ws.ws_row = 24;
-  if (ws.ws_col == 0) ws.ws_col = 80;
+  if (ws.ws_row == 0)
+    ws.ws_row = 24;
+  if (ws.ws_col == 0)
+    ws.ws_col = 80;
 
   /* Crucial bug fix: unlink old output so we NEVER replay past session output */
   unlink(HU_OUT);
@@ -245,8 +253,7 @@ static int run_file_tty(void) {
   int n = snprintf(b, sizeof(b), "%d %d\n", ws.ws_row, ws.ws_col);
   write_file(HU_WIN, b, (size_t)n, 1);
   write_file(HU_IN, "", 0, 1);
-  n = snprintf(b, sizeof(b), "start %llu %d %d\n", nonce, ws.ws_row,
-               ws.ws_col);
+  n = snprintf(b, sizeof(b), "start %llu %d %d\n", nonce, ws.ws_row, ws.ws_col);
   if (write_file(HU_CTL, b, (size_t)n, 1) != 0) {
     tcsetattr(STDIN_FILENO, TCSANOW, &saved);
     fprintf(stderr, "hu: cannot reach %s\n", HU_CTL);
@@ -289,7 +296,8 @@ static int run_file_tty(void) {
         ssize_t off = 0;
         while (off < r) {
           ssize_t w = write(STDOUT_FILENO, b + off, (size_t)(r - off));
-          if (w <= 0) break;
+          if (w <= 0)
+            break;
           off += w;
         }
       }
@@ -302,11 +310,13 @@ static int run_file_tty(void) {
         if (outf >= 0) {
           for (;;) {
             ssize_t r = read(outf, b, sizeof(b));
-            if (r <= 0) break;
+            if (r <= 0)
+              break;
             ssize_t off = 0;
             while (off < r) {
               ssize_t w = write(STDOUT_FILENO, b + off, (size_t)(r - off));
-              if (w <= 0) break;
+              if (w <= 0)
+                break;
               off += w;
             }
           }
@@ -407,11 +417,13 @@ static int run_file_cmd(const char *cmd) {
     long sz = file_size(OUT_PATH);
     while (sz > pos && !done) {
       int fd = open(OUT_PATH, O_RDONLY);
-      if (fd < 0) break;
+      if (fd < 0)
+        break;
       off_t off = lseek(fd, pos, SEEK_SET);
       ssize_t r = (off < 0) ? -1 : read(fd, chunk, sizeof(chunk));
       close(fd);
-      if (r <= 0) break;
+      if (r <= 0)
+        break;
       if (acc_len + (size_t)r + 1 > acc_cap) {
         size_t nc = (acc_len + (size_t)r + 1 + 4095) & ~(size_t)4095;
         char *na = realloc(acc, nc);
@@ -443,7 +455,8 @@ static int run_file_cmd(const char *cmd) {
 
   if (!done) {
     fprintf(stderr, "hu: timeout waiting for root service\n");
-    if (acc) fputs(acc, stdout);
+    if (acc)
+      fputs(acc, stdout);
     free(acc);
     return 127;
   }
@@ -472,8 +485,7 @@ int main(int argc, char **argv) {
   if (argc >= 3 && strcmp(argv[1], "-c") == 0) {
     return run_cmd(argv[2]);
   }
-  if (argc == 2 && (strcmp(argv[1], "-h") == 0 ||
-                    strcmp(argv[1], "--help") == 0)) {
+  if (argc == 2 && (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0)) {
     printf("usage: hu -c 'command'   run one command as root\n"
            "       hu -t              force interactive pty root shell\n"
            "       hu                 interactive root shell (terminal only)\n"
@@ -492,10 +504,12 @@ int main(int argc, char **argv) {
       n += strlen(argv[i]) + 1;
     }
     char *cmd = malloc(n + 1);
-    if (!cmd) return 127;
+    if (!cmd)
+      return 127;
     cmd[0] = 0;
     for (int i = 1; i < argc; i++) {
-      if (i > 1) strcat(cmd, " ");
+      if (i > 1)
+        strcat(cmd, " ");
       strcat(cmd, argv[i]);
     }
     int rc = run_cmd(cmd);

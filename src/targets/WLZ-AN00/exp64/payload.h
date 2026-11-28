@@ -14,14 +14,14 @@
 
 /* Word index -> rt_mutex_waiter field (v5.10 layout, waiter+8*index). */
 enum {
-  EXP_W_TREE_PC      = 0, /* tree_entry.__rb_parent_color (parent, RED) */
-  EXP_W_TREE_RIGHT   = 1, /* tree_entry.rb_right */
-  EXP_W_TREE_LEFT    = 2, /* tree_entry.rb_left  = WRITE TARGET */
-  EXP_W_PI_TREE_PC   = 3,
+  EXP_W_TREE_PC = 0,    /* tree_entry.__rb_parent_color (parent, RED) */
+  EXP_W_TREE_RIGHT = 1, /* tree_entry.rb_right */
+  EXP_W_TREE_LEFT = 2,  /* tree_entry.rb_left  = WRITE TARGET */
+  EXP_W_PI_TREE_PC = 3,
   EXP_W_PI_TREE_RIGHT = 4,
   EXP_W_PI_TREE_LEFT = 5,
-  EXP_W_TASK         = 6, /* waiter->task */
-  EXP_W_LOCK         = 7, /* waiter->lock */
-  EXP_W_PI_PRIO      = 8, /* overwritten with task->prio by the chain walk */
-  EXP_W_PI_DEADLINE  = 9,
+  EXP_W_TASK = 6,    /* waiter->task */
+  EXP_W_LOCK = 7,    /* waiter->lock */
+  EXP_W_PI_PRIO = 8, /* overwritten with task->prio by the chain walk */
+  EXP_W_PI_DEADLINE = 9,
 };

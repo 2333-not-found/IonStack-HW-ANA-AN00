@@ -13,15 +13,16 @@
 extern FILE *g_logfile;
 
 static inline void open_log(void) {
-    const char *enable = getenv("EXP_LOG");
-    if (!enable || strcmp(enable, "1") != 0) return;
-    /* /data/local/tmp survives reboots; /dev is tmpfs and is wiped exactly
+  const char *enable = getenv("EXP_LOG");
+  if (!enable || strcmp(enable, "1") != 0)
+    return;
+  /* /data/local/tmp survives reboots; /dev is tmpfs and is wiped exactly
      * when a crash makes the log most valuable. */
-    g_logfile = fopen("/data/local/tmp/exp.log", "a");
-    if (g_logfile) {
-        fprintf(g_logfile, "\n=== START pid=%d ===\n", (int)getpid());
-        fflush(g_logfile);
-    }
+  g_logfile = fopen("/data/local/tmp/exp.log", "a");
+  if (g_logfile) {
+    fprintf(g_logfile, "\n=== START pid=%d ===\n", (int)getpid());
+    fflush(g_logfile);
+  }
 }
 
 /*
@@ -33,56 +34,90 @@ static inline void open_log(void) {
 
 #undef pr_error
 #ifdef DEBUG
-#define pr_error(fmt, ...) do { \
-        printf(COLOR_RED "[!] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[!] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__); fflush(g_logfile); } \
-        exit(-1); \
-    } while (0)
+#define pr_error(fmt, ...)                                                               \
+  do {                                                                                   \
+    printf(COLOR_RED "[!] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__, ##__VA_ARGS__); \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[!] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__);           \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+    exit(-1);                                                                            \
+  } while (0)
 #else
-#define pr_error(fmt, ...) do { \
-        printf(COLOR_RED "[!] " COLOR_DEFAULT fmt, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[!] " fmt, ##__VA_ARGS__); fflush(g_logfile); } \
-        exit(-1); \
-    } while (0)
+#define pr_error(fmt, ...)                                                               \
+  do {                                                                                   \
+    printf(COLOR_RED "[!] " COLOR_DEFAULT fmt, ##__VA_ARGS__);                           \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[!] " fmt, ##__VA_ARGS__);                                     \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+    exit(-1);                                                                            \
+  } while (0)
 #endif
 
 #undef pr_warning
 #ifdef DEBUG
-#define pr_warning(fmt, ...) do { \
-        printf(COLOR_RED "[-] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[-] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__); fflush(g_logfile); } \
-    } while (0)
+#define pr_warning(fmt, ...)                                                             \
+  do {                                                                                   \
+    printf(COLOR_RED "[-] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__, ##__VA_ARGS__); \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[-] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__);           \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+  } while (0)
 #else
-#define pr_warning(fmt, ...) do { \
-        printf(COLOR_RED "[-] " COLOR_DEFAULT fmt, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[-] " fmt, ##__VA_ARGS__); fflush(g_logfile); } \
-    } while (0)
+#define pr_warning(fmt, ...)                                                             \
+  do {                                                                                   \
+    printf(COLOR_RED "[-] " COLOR_DEFAULT fmt, ##__VA_ARGS__);                           \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[-] " fmt, ##__VA_ARGS__);                                     \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+  } while (0)
 #endif
 
 #undef pr_info
 #ifdef DEBUG
-#define pr_info(fmt, ...) do { \
-        printf(COLOR_YELLOW "[*] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[*] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__); fflush(g_logfile); } \
-    } while (0)
+#define pr_info(fmt, ...)                                                                \
+  do {                                                                                   \
+    printf(COLOR_YELLOW "[*] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__,              \
+           ##__VA_ARGS__);                                                               \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[*] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__);           \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+  } while (0)
 #else
-#define pr_info(fmt, ...) do { \
-        printf(COLOR_YELLOW "[*] " COLOR_DEFAULT fmt, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[*] " fmt, ##__VA_ARGS__); fflush(g_logfile); } \
-    } while (0)
+#define pr_info(fmt, ...)                                                                \
+  do {                                                                                   \
+    printf(COLOR_YELLOW "[*] " COLOR_DEFAULT fmt, ##__VA_ARGS__);                        \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[*] " fmt, ##__VA_ARGS__);                                     \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+  } while (0)
 #endif
 
 #undef pr_success
 #ifdef DEBUG
-#define pr_success(fmt, ...) do { \
-        printf(COLOR_GREEN "[+] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[+] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__); fflush(g_logfile); } \
-    } while (0)
+#define pr_success(fmt, ...)                                                             \
+  do {                                                                                   \
+    printf(COLOR_GREEN "[+] %s:%d " COLOR_DEFAULT fmt, __FILE__, __LINE__,               \
+           ##__VA_ARGS__);                                                               \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[+] %s:%d " fmt, __FILE__, __LINE__, ##__VA_ARGS__);           \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+  } while (0)
 #else
-#define pr_success(fmt, ...) do { \
-        printf(COLOR_GREEN "[+] " COLOR_DEFAULT fmt, ##__VA_ARGS__); \
-        if (g_logfile) { fprintf(g_logfile, "[+] " fmt, ##__VA_ARGS__); fflush(g_logfile); } \
-    } while (0)
+#define pr_success(fmt, ...)                                                             \
+  do {                                                                                   \
+    printf(COLOR_GREEN "[+] " COLOR_DEFAULT fmt, ##__VA_ARGS__);                         \
+    if (g_logfile) {                                                                     \
+      fprintf(g_logfile, "[+] " fmt, ##__VA_ARGS__);                                     \
+      fflush(g_logfile);                                                                 \
+    }                                                                                    \
+  } while (0)
 #endif
 
 #endif /* !ANDROID_APP_NO_LKM */

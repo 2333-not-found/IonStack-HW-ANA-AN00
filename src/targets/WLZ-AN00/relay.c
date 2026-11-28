@@ -120,10 +120,10 @@ void relay_run_service(struct relay_blob_shm *b, uint32_t *last) {
 #define TIOCSPTLCK 0x40045431
 #endif
 
-#define HU_IN   "/dev/.hagisk_dev/hu.in"
-#define HU_OUT  "/dev/.hagisk_dev/hu.out"
-#define HU_WIN  "/dev/.hagisk_dev/hu.win"
-#define HU_CTL  "/dev/.hagisk_dev/hu.ctl"
+#define HU_IN "/dev/.hagisk_dev/hu.in"
+#define HU_OUT "/dev/.hagisk_dev/hu.out"
+#define HU_WIN "/dev/.hagisk_dev/hu.win"
+#define HU_CTL "/dev/.hagisk_dev/hu.ctl"
 #define HU_EXIT "/dev/.hagisk_dev/hu.exit"
 
 static void tty_stop(struct relay_tty *t) {
@@ -243,7 +243,8 @@ static void hu_sock_handle_tty(int cfd, uint16_t rows, uint16_t cols) {
     dup2(s, 0);
     dup2(s, 1);
     dup2(s, 2);
-    if (s > 2) close(s);
+    if (s > 2)
+      close(s);
     close(m);
     close(cfd);
     int ef = open("/proc/self/attr/exec", O_WRONLY);
@@ -258,7 +259,8 @@ static void hu_sock_handle_tty(int cfd, uint16_t rows, uint16_t cols) {
     hu_set_root_env();
     execl("/system/bin/sh", "sh", "-i", (char *)NULL);
     execl("/system/bin/toybox", "sh", "-i", (char *)NULL);
-    dprintf(2, "hu: execl /system/bin/sh -i failed: %s (errno %d)\n", strerror(errno), errno);
+    dprintf(2, "hu: execl /system/bin/sh -i failed: %s (errno %d)\n", strerror(errno),
+            errno);
     _exit(127);
   }
   close(s);
@@ -280,7 +282,8 @@ static void hu_sock_handle_tty(int cfd, uint16_t rows, uint16_t cols) {
     pfds[1].revents = 0;
     int pr = poll(pfds, 2, 1000);
     if (pr < 0) {
-      if (errno == EINTR) continue;
+      if (errno == EINTR)
+        continue;
       break;
     }
     if (pr == 0) {
@@ -292,21 +295,25 @@ static void hu_sock_handle_tty(int cfd, uint16_t rows, uint16_t cols) {
     }
     if (pfds[0].revents & POLLIN) {
       ssize_t n = read(cfd, buf, sizeof(buf));
-      if (n <= 0) break;
+      if (n <= 0)
+        break;
       ssize_t off = 0;
       while (off < n) {
         ssize_t w = write(m, buf + off, (size_t)(n - off));
-        if (w <= 0) break;
+        if (w <= 0)
+          break;
         off += w;
       }
     }
     if (pfds[1].revents & POLLIN) {
       ssize_t n = read(m, buf, sizeof(buf));
-      if (n <= 0) break;
+      if (n <= 0)
+        break;
       ssize_t off = 0;
       while (off < n) {
         ssize_t w = write(cfd, buf + off, (size_t)(n - off));
-        if (w <= 0) break;
+        if (w <= 0)
+          break;
         off += w;
       }
     }
@@ -330,10 +337,12 @@ static void hu_dbg_mark(int fd, const char *s);
  *   @cat P   : open+read P in the CURRENT real domain (init can read
  *              /proc/cmdline, block devices, /data, ...). */
 static int hu_native_cmd(int cfd, const char *cmd) {
-  while (*cmd == ' ') cmd++;
+  while (*cmd == ' ')
+    cmd++;
   if (strncmp(cmd, "@cat ", 5) == 0) {
     const char *p = cmd + 5;
-    while (*p == ' ') p++;
+    while (*p == ' ')
+      p++;
     int f = open(p, O_RDONLY);
     if (f < 0) {
       dprintf(cfd, "CATERR %s: %s\n", p, strerror(errno));
@@ -345,7 +354,8 @@ static int hu_native_cmd(int cfd, const char *cmd) {
       ssize_t off = 0;
       while (off < n) {
         ssize_t w = write(cfd, rb + off, (size_t)(n - off));
-        if (w <= 0) break;
+        if (w <= 0)
+          break;
         off += w;
       }
     }
@@ -374,7 +384,8 @@ static void hu_sock_handle_cmd(int cfd, uint32_t len, const char *cmd) {
     int devnull = open("/dev/null", O_RDWR);
     if (devnull >= 0) {
       dup2(devnull, 0);
-      if (devnull != 0) close(devnull);
+      if (devnull != 0)
+        close(devnull);
     }
     dup2(pfd[1], 1);
     dup2(pfd[1], 2);
@@ -385,7 +396,8 @@ static void hu_sock_handle_cmd(int cfd, uint32_t len, const char *cmd) {
       int dfd = dirfd(d);
       struct dirent *de;
       while ((de = readdir(d))) {
-        if (de->d_name[0] == '.') continue;
+        if (de->d_name[0] == '.')
+          continue;
         int fn = atoi(de->d_name);
         if (fn > 2 && fn != dfd) {
           close(fn);
@@ -405,7 +417,8 @@ static void hu_sock_handle_cmd(int cfd, uint32_t len, const char *cmd) {
     hu_set_root_env();
     execl("/system/bin/sh", "sh", "-c", cmd, (char *)NULL);
     execl("/system/bin/toybox", "sh", "-c", cmd, (char *)NULL);
-    dprintf(2, "hu: execl /system/bin/sh failed: %s (errno %d)\n", strerror(errno), errno);
+    dprintf(2, "hu: execl /system/bin/sh failed: %s (errno %d)\n", strerror(errno),
+            errno);
     _exit(127);
   }
   close(pfd[1]);
@@ -415,7 +428,8 @@ static void hu_sock_handle_cmd(int cfd, uint32_t len, const char *cmd) {
     ssize_t off = 0;
     while (off < r) {
       ssize_t w = write(cfd, buf + off, (size_t)(r - off));
-      if (w <= 0) break;
+      if (w <= 0)
+        break;
       off += w;
     }
   }
@@ -467,7 +481,8 @@ int cgroup_escape_self(void) {
 }
 
 void hu_sock_pump(int srv_fd) {
-  if (srv_fd < 0) return;
+  if (srv_fd < 0)
+    return;
   for (;;) {
     int cfd = accept(srv_fd, NULL, NULL);
     if (cfd < 0) {
@@ -508,7 +523,8 @@ void hu_sock_pump(int srv_fd) {
         size_t off = 0;
         while (off < len) {
           ssize_t r = read(cfd, cmd + off, len - off);
-          if (r <= 0) break;
+          if (r <= 0)
+            break;
           off += (size_t)r;
         }
         cmd[off] = 0;
@@ -525,8 +541,7 @@ void hu_sock_pump(int srv_fd) {
 }
 
 /* Spawn `/system/bin/sh -i` (uid 0, u:r:shell:s0) on a fresh pty. */
-static void tty_start(struct relay_tty *t, unsigned long long nonce, int rows,
-                      int cols) {
+static void tty_start(struct relay_tty *t, unsigned long long nonce, int rows, int cols) {
   tty_stop(t);
   int m = open("/dev/ptmx", O_RDWR | O_NOCTTY);
   if (m < 0) {

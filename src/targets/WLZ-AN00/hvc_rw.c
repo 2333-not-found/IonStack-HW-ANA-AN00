@@ -59,8 +59,7 @@ int hvc_read_at(struct hvc_rw *h, uintptr_t va, void *out, size_t len) {
   return rc;
 }
 
-int hvc_write_at(struct hvc_rw *h, uintptr_t va, const void *data,
-                 size_t len) {
+int hvc_write_at(struct hvc_rw *h, uintptr_t va, const void *data, size_t len) {
   uintptr_t blk = va & ~0xffffffULL;
   int rc = -1;
   g_cfg_lock_enter();
@@ -113,8 +112,7 @@ static int hvc3_page_held(int fd, uintptr_t va) {
   uint64_t mr = kernel_read64(fd, page + STRUCT_PAGE_TYPE_OFF);
   uint32_t mapcount = (uint32_t)mr;
   uint32_t refcount = (uint32_t)(mr >> 32);
-  return mapping == 0 && mapcount == 0xffffffffu && refcount >= 1 &&
-         refcount < 0x10000;
+  return mapping == 0 && mapcount == 0xffffffffu && refcount >= 1 && refcount < 0x10000;
 }
 
 /* System RAM ranges from /proc/iomem: the configfs read is a plain
@@ -154,8 +152,7 @@ static int hvc3_in_ram(uintptr_t phys) {
   return 0;
 }
 
-int hvc3_find_owned(struct hvc_rw *h, uintptr_t page_base, uintptr_t out[4],
-                    int want) {
+int hvc3_find_owned(struct hvc_rw *h, uintptr_t page_base, uintptr_t out[4], int want) {
   static unsigned char sig[64];
   static unsigned char buf[0x200000];
   hvc3_iomem_init();
@@ -169,15 +166,13 @@ int hvc3_find_owned(struct hvc_rw *h, uintptr_t page_base, uintptr_t out[4],
   if (!vmemmap_runtime || !hvc3_page_held(h->fd, pb_head)) {
     pr_warning("hvc3: vmemmap unverified (runtime=%016llx head=%016llx) "
                "-- no owned scan\n",
-               (unsigned long long)vmemmap_runtime,
-               (unsigned long long)pb_head);
+               (unsigned long long)vmemmap_runtime, (unsigned long long)pb_head);
     return 0;
   }
   if (hvc_read_at(h, page_base + 0x1a0, sig, 64) != 0)
     return 0;
   int found = 0;
-  uintptr_t lo = (page_base > 0x2000000ULL) ? (page_base - 0x2000000ULL)
-                                            : 0;
+  uintptr_t lo = (page_base > 0x2000000ULL) ? (page_base - 0x2000000ULL) : 0;
   lo &= ~0xffffffULL;
   uintptr_t hi = (page_base + 0x2000000ULL) & ~0xffffffULL;
   /* never read past the linear map of RAM (8 GB part): unmapped linear VA

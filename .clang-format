@@ -1,0 +1,18 @@
+# IonStack-HW unified C style (first-party sources; vendored kernelsnitch excluded).
+BasedOnStyle: LLVM
+IndentWidth: 2
+TabWidth: 2
+UseTab: Never
+ColumnLimit: 90
+BreakBeforeBraces: Attach
+PointerAlignment: Right
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakAfterReturnType: None
+BinPackArguments: true
+BinPackParameters: true
+SpaceAfterCStyleCast: false
+IndentCaseLabels: false
+SortIncludes: false
+ReflowComments: false

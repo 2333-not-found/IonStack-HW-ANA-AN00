@@ -30,11 +30,11 @@
  *   0xF00  ownership magic
  * ------------------------------------------------------------------------- */
 #define SCR_POLICY_OFF 0x000
-#define SCR_PDB_OFF    0x008
-#define SCR_NODES_OFF  0x808
-#define SCR_TSEC_OFF   0xB40
-#define SCR_MAGIC_OFF  0xF00
-#define SCR_MAGIC      0x5343525F44425031ULL
+#define SCR_PDB_OFF 0x008
+#define SCR_NODES_OFF 0x808
+#define SCR_TSEC_OFF 0xB40
+#define SCR_MAGIC_OFF 0xF00
+#define SCR_MAGIC 0x5343525F44425031ULL
 
 struct resolved_sids {
   uint32_t shell;
@@ -47,12 +47,11 @@ struct resolved_sids {
   uint32_t tmpfs;
   uint32_t sys_file;
   uint32_t vendor_file;
-  uint32_t init_type;   /* policydb type ID of sid 73 (u:r:init:s0) */
+  uint32_t init_type; /* policydb type ID of sid 73 (u:r:init:s0) */
 };
 
 uintptr_t hvc3_scratch(int fd);
-void hvc3_fake_policydb(int fd, uintptr_t page_base, uint64_t policy,
-                        uint32_t init_type);
+void hvc3_fake_policydb(int fd, uintptr_t page_base, uint64_t policy, uint32_t init_type);
 int scan_sidtab(int fd, struct resolved_sids *res);
 
 #endif /* SELINUX_SPOOF_H */

@@ -22,8 +22,8 @@ uintptr_t phys_max_pfn;
 /* Section geometry, solved at runtime from two adjacent present sections. */
 static uintptr_t vmemmap_pages_per_section;
 
-#define WLZ_SECTION_PRESENT  (1ULL << 0)
-#define WLZ_SECTION_HAS_MAP  (1ULL << 1)
+#define WLZ_SECTION_PRESENT (1ULL << 0)
+#define WLZ_SECTION_HAS_MAP (1ULL << 1)
 #define WLZ_SECTION_MAP_MASK (~0xFULL)
 
 static int wlz_section_entry(int fd, uintptr_t pfn, uint64_t *out) {
@@ -101,8 +101,7 @@ int resolve_vmemmap_base(int fd) {
         continue;
       }
       long nr = (long)idx * 256 + off;
-      pr_info("vmemmap: section %ld coded=%016llx\n", nr,
-              (unsigned long long)coded);
+      pr_info("vmemmap: section %ld coded=%016llx\n", nr, (unsigned long long)coded);
       if (s_a < 0) {
         s_a = nr;
         coded_a = coded;
@@ -132,10 +131,8 @@ int resolve_vmemmap_base(int fd) {
 }
 
 uintptr_t direct_to_page(uintptr_t addr) {
-  uintptr_t pfn =
-    (addr - DIRECT_MAP_BASE + phys_memstart) >> PAGE_SHIFT;
-  return (vmemmap_runtime ? vmemmap_runtime : VMEMMAP_START) +
-         pfn * STRUCT_PAGE_SIZE;
+  uintptr_t pfn = (addr - DIRECT_MAP_BASE + phys_memstart) >> PAGE_SHIFT;
+  return (vmemmap_runtime ? vmemmap_runtime : VMEMMAP_START) + pfn * STRUCT_PAGE_SIZE;
 }
 
 uintptr_t direct_to_head_page(int fd, uintptr_t addr) {
