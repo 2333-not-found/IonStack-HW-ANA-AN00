@@ -200,11 +200,12 @@ uid=0(root) gid=0(root) groups=0(root),1000(system),2000(shell) context=u:r:shel
 
 1. **给 arb-rw forge 加“零成本自检”**：每次 `configfs_read_once/write_once` 前把 `target/page/bin_buffer` 写入持久日志；失败时按 exit 2 处理。下一次复现即可直接定位是哪个 target 把字段打歪。
 2. **CFI 前先验证 forge 可用**：用一个已知安全地址（如 `kaslr_base` 的只读页）做一次 8 字节 canary 读，返回不符即停止本次 attempt，不进入 CFI。
-3. **模块边界**：
-   - `hvc_rw`（forge/pread/pwrite/异常归因）独立成 `hvc_rw.c`；
-   - SELinux 伪造（policydb/permissive/ebitmap）独立成 `selinux_spoof.c`；
-   - root relay 与命令解释器独立成 `relay.c`；
-   - `fops.c` 只保留 CFI 编排。
+3. **模块边界**（**已实施**，见 ARCHITECTURE.md）：
+   - `hvc_rw.c/.h`（forge/pread/pwrite/owned-scan）；
+   - `selinux_spoof.c/.h`（policydb/permissive/ebitmap/sidtab）；
+   - `relay.c/.h`（root relay/pty/hu/cgroup）；
+   - `fops.c` 只保留 CFI + cred/rootsvc 编排（3918→2105 行）。
+   纯机械搬移，逐函数 token 级比对与原文件一致，`try_cfi_stage` 逐字节相同；构建零告警。
 4. **P0 握手**：在 (1)(2) 完成后实现，把“必炸竞态”降级为“可重试失败”。
 
 ---

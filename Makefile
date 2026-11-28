@@ -29,6 +29,9 @@ CORE_SRCS := \
   $(call pick_src,util.c) \
   $(call pick_src,slide.c) \
   $(call pick_src,fops.c) \
+  $(call pick_src,relay.c) \
+  $(call pick_src,hvc_rw.c) \
+  $(call pick_src,selinux_spoof.c) \
   src/pipe.c \
   $(call pick_src,api.c) \
   $(BLOB_S) \
