@@ -192,20 +192,6 @@ extern uintptr_t fake_left;
 extern uintptr_t fake_fops;
 extern uintptr_t binwrite_target;
 
-extern uint32_t f_wait;
-extern uint32_t f_pi_target;
-extern uint32_t f_pi_chain;
-extern atomic_int waiter_ready;
-extern atomic_int waiter_waiting;
-extern atomic_int owner_started;
-extern atomic_int owner_chain_done;
-extern atomic_int route_done;
-extern atomic_int waiter_tid;
-extern atomic_int punch_consume_go;
-extern atomic_int punch_consume_stop;
-extern atomic_int consumer_calls;
-extern atomic_int consumer_success;
-extern atomic_int main_route_delay_usec;
 extern atomic_int cfi_stage_done;
 /* Set when a stage hits a *structural* blocker (no point retrying inside this
  * process): the route threads stop and run_exploit() returns.  Without this
@@ -290,20 +276,14 @@ int run_exploit(int argc, char **argv);
 void read_first_line(const char *path, char *buf, size_t len);
 void log_startup_context(void);
 void disable_rseq_for_thread(void);
-long futex_op(
-    uint32_t *uaddr, int op, uint32_t val,
-    const struct timespec *timeout, uint32_t *uaddr2, uint32_t val3);
-long sched_setattr_tid(int tid, int nice_value);
 int try_cache_ashmem_path(const char *path);
 int same_rdev_path(const char *path, dev_t rdev);
 void init_ashmem_path(void);
 int open_ashmem_device(void);
 uintptr_t p0_data_alias(uintptr_t image_addr);
-uintptr_t p0_alias_image_offset(uintptr_t data_alias);
 uintptr_t data_addr(uintptr_t image_addr);
 uintptr_t kaslr_image_addr(uintptr_t image_addr);
 uintptr_t text_addr(uintptr_t image_addr);
-uintptr_t slide_canon_addr(uintptr_t data_alias);
 uintptr_t canon_addr(uintptr_t image_addr);
 void put64(unsigned char *p, size_t off, uint64_t value);
 void put32(unsigned char *p, size_t off, uint32_t value);
@@ -319,7 +299,6 @@ void close_reclaim_sockets(void);
 void setup_kernelsnitch(void);
 int kernelsnitch_collisions_ready(void);
 void run_kernelsnitch_bruteforce(void);
-uintptr_t kernelsnitch_leaked_mm(void);
 uintptr_t cleanup_kernelsnitch(void);
 void close_ctx_memfds(struct mm_ctx *ctx);
 void free_ctx_storage(struct mm_ctx *ctx);
@@ -329,7 +308,6 @@ void prepare_ctxs(void);
 int prepare_skb_payload(uintptr_t base, int payload_mode);
 uintptr_t prepare_kernel_page(int payload_mode);
 uintptr_t prepare_good_kernel_page(int payload_mode);
-void release_current_reclaim_batch(void);
 /* Optional hooks for tracing around the SKB reclaim window only. */
 typedef void (*page_reclaim_trace_fn)(void);
 void set_page_reclaim_trace_hooks(page_reclaim_trace_fn begin,
@@ -340,7 +318,6 @@ extern int last_skb_reclaim_sent;
 extern int last_skb_reclaim_want;
 extern size_t last_skb_send_size;
 extern uintptr_t last_leaked_mm;
-int verify_reclaimed_kernel_page(uintptr_t base);
 
 void fdset_put_word(fd_set *set, int word, uint64_t value);
 void open_selected_fds(
@@ -362,9 +339,7 @@ ssize_t kernel_write_data(
     int fd, uintptr_t target, const void *data, size_t len);
 ssize_t kernel_read_data(int fd, uintptr_t target, void *data, size_t len);
 int repair_fake_fops_llseek(int fd);
-int repair_fake_fops_read(int fd);
 int restore_slide_boot_id(int fd);
-int install_child_root(int fd);
 int try_cfi_stage(void);
 
 void init_ctx(struct mm_ctx *ctx, size_t cnt);

@@ -15,9 +15,11 @@ extern FILE *g_logfile;
 static inline void open_log(void) {
     const char *enable = getenv("EXP_LOG");
     if (!enable || strcmp(enable, "1") != 0) return;
-    g_logfile = fopen("/dev/.hagisk_dev/exp.log", "a");
+    /* /data/local/tmp survives reboots; /dev is tmpfs and is wiped exactly
+     * when a crash makes the log most valuable. */
+    g_logfile = fopen("/data/local/tmp/exp.log", "a");
     if (g_logfile) {
-        fprintf(g_logfile, "\n=== START ===\n");
+        fprintf(g_logfile, "\n=== START pid=%d ===\n", (int)getpid());
         fflush(g_logfile);
     }
 }

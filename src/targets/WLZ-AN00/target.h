@@ -96,7 +96,13 @@
  * validated against /proc/zoneinfo `spanned` = 0x820000).  Kirin DRAM starts
  * at phys 0x80000000, so the *mapped* linear window is
  * [PAGE_OFFSET + 0x80000000, PAGE_OFFSET + max_pfn*PAGE_SIZE). */
-#define MAX_PFN_OFF             0x03dfa128ULL
+/* max_pfn.  The old 0x03dfa128 value resolves to max_mapnr in the shipping
+ * image (verified at runtime via /proc/kallsyms with kptr_restrict=0:
+ *   max_mapnr  off 0x3dfa128, max_pfn off 0x3dfbad0).
+ * max_mapnr happens to equal max_pfn on this arm64 build (PHYS_PFN_OFFSET=0),
+ * so the pipe physrw bound was not obviously broken, but the symbol was
+ * wrong. */
+#define MAX_PFN_OFF             0x03dfbad0ULL
 #define WLZ_DRAM_PHYS_BASE      0x0000000080000000ULL
 /* struct memblock: {bool bottom_up; ulong current_limit; memblock_type memory;
  *                   memblock_type reserved;}

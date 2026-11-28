@@ -154,7 +154,8 @@ endif
 COMMON_CFLAGS := -O2 -g0 -Wall -Wextra -Isrc
 PIE_CFLAGS := -fPIE -pie $(COMMON_CFLAGS)
 SO_CFLAGS := -fPIC $(COMMON_CFLAGS)
-WARN_CFLAGS := -Wno-unused-parameter -Wno-sign-compare -Wno-unused-function
+WARN_CFLAGS := -Wno-unused-parameter -Wno-sign-compare -Wno-unused-function \
+  -Wformat=2 -Wno-format-nonliteral -Werror=return-type
 TARGET_CFLAGS := -DTARGET_CONFIG_H=\"targets/$(PROJECT)/target.h\" -I$(TARGET_DIR)
 
 .DEFAULT_GOAL := preload
