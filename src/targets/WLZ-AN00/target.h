@@ -81,6 +81,17 @@
 #define TS_REAL_CRED_OFF        0x07f8
 #define TS_CRED_OFF             0x0800
 #define TS_COMM_OFF             0x0810
+#define TS_PI_BLOCKED_ON_OFF    0x0900  /* == FAKE_TASK_PI_BLOCKED_ON_OFF */
+
+/* ---- struct cred offsets (v5.10; security blob ptr @0x78) ---- */
+#define CRED_UID_OFF            0x00
+#define CRED_CAP_INHERITABLE_OFF 0x28
+#define CRED_CAP_PERMITTED_OFF  0x30
+#define CRED_CAP_EFFECTIVE_OFF  0x38
+#define CRED_CAP_BSET_OFF       0x40
+#define CRED_CAP_AMBIENT_OFF    0x48
+#define CRED_SECURITY_OFF       0x78
+#define CRED_USER_NS_OFF        0x88
 
 #define MEMSTART_ADDR_OFF       0x02620378ULL
 /* Sparse-mem runtime oracles (all verified present in kallsyms.txt):

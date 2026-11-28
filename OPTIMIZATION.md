@@ -288,3 +288,22 @@ uid=0(root) gid=0(root) groups=0(root),1000(system),2000(shell) context=u:r:shel
 - `exp64/main.c`：`pread` 后立即 `close(buf_fd)`（消除继承 memfd 泄漏）；consumer park 轮询 `usleep(200)→100`，parked 命中后更快触发，缩小 waiter 被抢占窗口。
 - `exp64/stack.c` 复核：单 pipe + 高位 writer、dup2 失败回退、EINTR re-stamp 均正确；残留 stamp 竞态为固有（pselect 返回与 re-park 之间的极窗），不可消除。
 - pipe 路由确认死代码（`install_pipe_physrw` 无调用者 ⇒ `pipe_prepare_request` 永不置位），因属共享 `src/pipe.c` 且失败即 graceful return，保留不删以避免跨目标回归。
+
+### 7.8 架构化：target 抽象层集中（便于移植其它 HW 5.10.43）
+
+把散落在 `fops.c` 的**内核结构偏移字面量**收归 `target.h` 命名宏，逻辑只引用宏 ⇒ 新 target 只需改 `target.h`：
+- task_struct：`TS_TASKS/PID/TGID/COMM/PI_BLOCKED_ON_OFF`（hvc3 task-walk 原 `0x538/0x640/0x644/0x810/0x900`）。
+- rt_mutex_waiter：`FAKE_WAITER_TASK_OFF`（原 `P+0x30`）。
+- struct page：`STRUCT_SLAB_CACHE_OFF/STRUCT_PAGE_TYPE_OFF`（原 `page+0x18/0x30`）。
+- struct cred：新增 `CRED_UID/CAP_INHERITABLE/CAP_PERMITTED/CAP_EFFECTIVE/CAP_BSET/CAP_AMBIENT/SECURITY/USER_NS_OFF`（原 `fobj+0x00/0x28..0x48/0x78/0x88`）。
+
+构建验证：宏展开值与原字面量完全一致，产物大小不变（2,433,312 B），无 error/warning。
+
+**移植契约（新 HW 5.10.43 target 必须重新推导的组）**：
+1. **符号偏移**（`*_OFF`/`*_SYM`）：init_task/init_cred/cred_jar/per_cpu_offset/mem_section/max_pfn/ashmem_misc/ashmem_fops/configfs jt/selinux_state/avc/cpu_possible_mask/scr_prefer .bss padding 页 —— 全部随 kernel_Image 变，必须反汇编复核。
+2. **结构偏移**：task_struct/cred/page/rt_mutex_waiter/configfs_buffer/fops —— 随厂商 build 的 struct packing 变（本目标已验证与上游 DWARF 差 ~0x200）。
+3. **几何**：`MM_STRUCT_SZ/MM_ORDER/MM_CPU_PARTIAL/CORE/KSNITCH_COLLISIONS`、reclaim absorb 上限 —— 随 slab/DRAM 布局变。
+4. **SELinux 布局**（仍为字面量，待宏化）：policydb `nprim@0x70/symtab@0x60/size@0x68/symval@0xf0`、sidtab node `next@0x10`、leaf stride `0x68`/type@0x10 —— 随 policy 版本变。
+5. **payload 页内布局**（我方设计，跨 target 不变）：`LOCK/W0/FOPS/SCRATCH/FAKE_TASK_OFF`、fcache@0x2000/fcpu@0x2100/fobj@0x2200/ft@0x2380/orig_sec@0x2600/sig@0x1a0。
+
+**分层现状**：primitive（configfs arb-rw / slide / reclaim）与 orchestration（CFI/cred/SELinux/relay）仍同在 `fops.c`；模块拆分（hvc_rw.c / selinux_spoof.c / relay.c）见 §6，属纯机械搬运、回归风险高于收益，列为后续。当前移植面已由 target.h 单点收敛。
