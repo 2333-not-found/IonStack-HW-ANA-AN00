@@ -7,9 +7,7 @@
 > 授权范围：仅用于研究者**自有设备**的安全研究 。不得用于未授权系统。 本项目不对使用者产生的任何法律责任和财产损失负责
 
 
-> 如果这个项目对你有帮助，欢迎通过爱发电支持持续开发：
-
-[爱发电](https://ifdian.net/a/aoimi_developer)
+> 如果这个项目对你有帮助，欢迎通过爱发电支持持续开发：[爱发电](https://ifdian.net/a/aoimi_developer)
 
 ## Supported Targets 
 
