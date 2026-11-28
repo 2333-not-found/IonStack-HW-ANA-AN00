@@ -9,6 +9,8 @@
 
 > 如果这个项目对你有帮助，欢迎通过爱发电支持持续开发：[爱发电](https://ifdian.net/a/aoimi_developer)
 
+> 相关项目 [Hagisk Manager](https://github.com/qwe28256/Hagisk)
+
 ## Supported Targets 
 
 | Model | Status |
