@@ -1,47 +1,51 @@
 # IonStack-HW — CVE-2026-43499 (Huawei / Kirin, Linux 5.10.43)
 
-内核 futex-PI UAF 提权链的华为 5.10.43 移植框架。当前验证目标：**WLZ-AN00**
-（nova 6 5G / Kirin 990 / HarmonyOS 4.2 / Linux 5.10.43）。
+华为 5.10.43 futex PI 提权框架。
 
-> 授权范围：仅用于研究者**自有设备**的安全研究 / 红队授权测试。不得用于未授权系统。
+> 授权范围：仅用于研究者**自有设备**的安全研究 。不得用于未授权系统。
+
+
+## Supported Targets 
+
+| Model | Status |
+|---|---|
+| Nova6 5G **WLZ-AN00** | 5.10.43 Harmony4.2 OK |
+
 
 ## 文档地图
 
 | 文件 | 内容 |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | 分层、模块职责、注释规范、**移植契约** |
-| [OPTIMIZATION.md](OPTIMIZATION.md) | 审查/优化/修复全记录 + 真机验证数据 + 崩溃归因 |
-| [next.md](next.md) | 进展与变更日志（按轮次） |
-| NOTICE / LICENSE | 第三方归属与许可 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 模块职责、规范、**移植契约** |
+| [OPTIMIZATION.md](OPTIMIZATION.md) | 记录 /数据 /归因 |
+| [next.md](next.md) | 进展与变更日志 |
+| NOTICE / LICENSE | 许可 |
 
-## 能力（真机验证）
+## 能力
 
-- uid 0 + 真实 init 域（sid 73）常驻 relay；`hu -c '<cmd>'` 执行 root 命令。
-- cgroup 逃逸到 `0::/`（USB 拔插杀 adbd 子树时 relay 存活）。
-- 全 3816 SELinux 类型 permissive（`getenforce` 仍显示 Enforcing）。
-- `/data` 读写、`/system` 读、`/dev/block` 读、overlayfs 挂载。
+- DAC + MAC Full Permissive
 - 稳定性：fake_task 加固 + 安全 miss 重试后，浸泡越过全部历史崩溃窗口。
 
 ## 构建
 
 ```
-make            # 默认 preload(.so) + 嵌入 exp64；NDK r27 aarch64-linux-android35
-make hu         # hu 客户端
+make            # default
+make hu         # hu client
 make clean
 ```
 
-产物：`build/WLZ-AN00/bin/cve-2026-43499`（= `cve.so`）、`cve-exp64`。
-WLZ 强制 `-static`（HarmonyOS 加载器对 `-static-pie` 在 main 前 SIGSEGV）。
+产物：`build/Target/bin/cve-2026-43499`（= `cve.so`）、`cve-exp64`。
+
 
 ## 运行
 
 ```
-adb push build/WLZ-AN00/bin/cve-2026-43499 /data/local/tmp/cve.so
+adb push build/Target/bin/cve-2026-43499 /data/local/tmp/cve.so
 adb shell 'LD_PRELOAD=/data/local/tmp/cve.so EXP_LOG=1 /system/bin/true'
 adb shell '/dev/.hagisk_dev/hu -c id'      # uid=0(root) ... context=u:r:shell:s0
 ```
 
-环境变量：`EXP_LOG=1`（持久日志 `/data/local/tmp/exp.log`）、`EXPLOIT_ATTEMPTS`、
+环境变量：`EXP_LOG=1`（日志 `/data/local/tmp/exp.log`）、`EXPLOIT_ATTEMPTS`、
 `DIAG_READ=1`（CFI 后只读诊断）、`SLIDE_ONLY=1`（仅 KASLR）。
 
 ## 代码布局
@@ -49,28 +53,41 @@ adb shell '/dev/.hagisk_dev/hu -c id'      # uid=0(root) ... context=u:r:shell:s
 ```
 src/
   common.h offset.h vmemmap.c      共享支持（sparsemem/struct-page）
-  kernelsnitch/                    futex 哈希侧信道（vendored，不改风格）
+  kernelsnitch/                    futex 哈希侧信道（vendored）
   targets/WLZ-AN00/
-    target.h                       唯一设备相关单点（移植只改这里）
+    target.h                       Target Offset
     fops.c                         orchestration：CFI + cred/rootsvc
     relay.c/.h                     root shell relay / pty / hu / cgroup
-    selinux_spoof.c/.h             scratch / 假 policydb / permissive / sidtab
-    hvc_rw.c/.h                    configfs 16MB 块 arb-rw + owned-page scan
+    selinux_spoof.c/.h             scratch /  policydb / permissive / sidtab
+    hvc_rw.c/.h                    configfs 16MB  arb-rw + owned-page scan
     util.c slide.c api.c root.c main.c preload.c hu.c utils.h common.h
-    exp64/                         EL0 stamp/trigger 子进程
+    exp64/                         EL0 stamp/trigger
 ```
 
-风格：`.clang-format`（LLVM base, 2-space, 90 col）；仅第一方源码，vendored
-kernelsnitch 除外。注释规范见 ARCHITECTURE.md §3。
 
-## 利用链（单 attempt）
+## 利用链
 
-KASLR slide → KernelSnitch mm 泄漏 → order-3 页回收/absorb → futex-PI UAF
-悬垂 waiter → exp64 pselect6 盖章 → `sched_setattr` 走链 rb_set_parent 写
-`ashmem_misc.fops` → configfs arb-rw → CFI 修复/恢复 → cred 两阶段接管 →
-hvc3 假 policydb permissive → relay 部署。
+```mermaid
 
-## 已知硬约束（本机不可消除，详见 OPTIMIZATION.md）
+flowchart TD
+    A[Environment and target validation] --> B[KASLR slide determination]
+    B --> C[KernelSnitch MM observation]
+    C --> D[Order-3 page reclaim/absorb heap grooming]
+    D --> E[Futex-PI UAF triggering]
+    E --> F[Dangling waiter management]
+    F --> G[exp64 pselect6 primitive encapsulation/stamping]
+    G --> H[sched_setattr chained write / rb_set_parent write path]
+    H --> I[ashmem_misc.fops target identification]
+    I --> J[configfs arbitrary read/write channel]
+    J --> K[CFI repair/restoration]
+    K --> L[Two-stage cred takeover]
+    L --> M[hvc3 policydb permissive transition]
+    M --> N[Relay deployment]
+    N --> O[Cleanup and state verification]
+
+```
+
+## 已知硬约束（详见 OPTIMIZATION.md）
 
 - slab 对象**读**被 HARDENED_USERCOPY 阻断；`usercopy_fallback`/`bypass` 只读
   （PRMEM），无法开启 slab 读。

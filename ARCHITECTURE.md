@@ -1,7 +1,8 @@
 # 架构与移植规范（IonStack-HW / HW 5.10.43）
 
-定义分层、模块职责、代码风格、注释规范与移植契约。核心原则：**逻辑与设备解耦**——
-移植到新 HW 5.10.43 target 只改 `target.h`（+ 反汇编复核），逻辑模块零改动。
+定义分层、模块职责、代码风格、注释规范与移植契约。
+核心原则：**逻辑与设备解耦**
+移植 改 `target.h`（+ 反汇编复核）
 
 ## 1. 分层
 
@@ -36,9 +37,9 @@ target          target.h          唯一设备相关单点
 
 ## 3. 代码风格与注释规范
 
-- 风格：`.clang-format`（BasedOnStyle LLVM, IndentWidth 2, ColumnLimit 90,
+- Style：`.clang-format`（BasedOnStyle LLVM, IndentWidth 2, ColumnLimit 90,
   BreakBeforeBraces Attach, PointerAlignment Right, SortIncludes false,
-  ReflowComments false）。仅第一方源码；vendored `kernelsnitch/` 不格式化。
+  ReflowComments false）。；vendored `kernelsnitch/`。
 - 每个 `.c/.h` 统一文件头：
   ```
   /*
@@ -48,10 +49,10 @@ target          target.h          唯一设备相关单点
    */
   ```
 - 头文件 include guard（`<MODULE>_H`）。
-- 行内注释英文、解释"为什么"（反汇编地址 / pstore 归因 / 竞态窗口），不重复字面代码。
+- 行内注释英文、解释"为什么"（反汇编地址 / pstore 归因 / 竞态窗口），不重复代码。
 - 偏移宏必须带来源注释（反汇编 / GDB ptype / live 验证）。
 
-## 4. 移植契约（新 HW 5.10.43 必改/必复核）
+## 4. 移植契约
 
 1. **符号偏移**（随 kernel_Image 变，反汇编复核）：`INIT_TASK/INIT_CRED/CRED_JAR_SYM/
    PER_CPU_OFFSET/MEM_SECTION/MAX_PFN/ASHMEM_MISC/ASHMEM_FOPS/CONFIGFS_*_JT/
