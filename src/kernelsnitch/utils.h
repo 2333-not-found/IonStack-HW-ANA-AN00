@@ -143,7 +143,7 @@ static inline void pin_to_core(size_t core)
         return;
     /* The requested core may be outside the caller's cpuset (device shell)
      * or hotplugged off (EINVAL).  Fall back into the allowed mask: the
-     * (core % nallowed)'th allowed CPU, so the exp32 waiter/consumer keep
+     * (core % nallowed)'th allowed CPU, so the exp64 waiter/consumer keep
      * distinct cores whenever the mask has more than one.  Never fatal —
      * an unpinned thread is racier but still correct. */
     cpu_set_t allowed;

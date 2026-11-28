@@ -148,7 +148,7 @@
 
 #define PAGE_PAYLOAD_FOPS 0
 #define PAGE_PAYLOAD_SLIDE 1
-/* Quest3/exp32 route: fake_lock zeroed, fake_task detached, write value in
+/* exp64 route: fake_lock zeroed, fake_task detached, write value in
  * the stamped waiter's own tree_entry (rb_set_parent write at dequeue). */
 
 struct kernelsnitch_shared_state;
@@ -210,7 +210,6 @@ extern atomic_int fake_fops_request;
 extern atomic_int fake_fops_done;
 
 int exp_stack_once(uint64_t *buffer);
-int install_embedded_exp32(void);
 int doreplacefops(void);
 
 int run_exploit(int argc, char **argv);

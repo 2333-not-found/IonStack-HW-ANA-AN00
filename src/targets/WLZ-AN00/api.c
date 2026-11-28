@@ -52,7 +52,7 @@ static const char *exp64_local_path(void) {
 }
 
 /*
- * install_embedded_exp64 — drop the embedded armeabi-v7a exploit stage
+ * install_embedded_exp64 — drop the embedded aarch64 exploit stage
  * to a guest-writable path so exp_stack_once() can execve() it.
  */
 int install_embedded_exp64(void) {
