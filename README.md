@@ -1,9 +1,15 @@
+
 # IonStack-HW — CVE-2026-43499 (Huawei / Kirin, Linux 5.10.43)
+
 
 华为 5.10.43 futex PI 提权框架。
 
-> 授权范围：仅用于研究者**自有设备**的安全研究 。不得用于未授权系统。
+> 授权范围：仅用于研究者**自有设备**的安全研究 。不得用于未授权系统。 本项目不对使用者产生的任何法律责任和财产损失负责
 
+
+> 如果这个项目对你有帮助，欢迎通过爱发电支持持续开发：
+
+[爱发电](https://ifdian.net/a/aoimi_developer)
 
 ## Supported Targets 
 
@@ -94,3 +100,5 @@ flowchart TD
 - vmemmap/struct-page 经 configfs 读会 fault ⇒ pipe phys-r/w 路由不可用（已删）。
 - reclaim 命中概率性；stamp/trigger 存在固有极窗竞态。当前以 fake_task 加固 +
   `ret=0` 安全重试 + 窗口收紧为最优可行解。
+
+---
