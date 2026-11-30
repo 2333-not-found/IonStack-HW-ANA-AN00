@@ -16,6 +16,7 @@
 | Model | Status |
 |---|---|
 | Nova6 5G **WLZ-AN00** | 5.10.43 Harmony4.2 OK |
+| MatePad Pro 10.8 WiFi **MRX-W19** | 5.10.43 Harmony4.2 (104.2.0.208C00) OK |
 
 
 ## 文档地图
