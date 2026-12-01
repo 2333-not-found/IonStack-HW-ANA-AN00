@@ -13,10 +13,10 @@
 
 ## Supported Targets 
 
-| Model | Status |
-|---|---|
-| Nova6 5G **WLZ-AN00** | 5.10.43 Harmony4.2 OK |
-| MatePad Pro 10.8 WiFi **MRX-W19** | 5.10.43 Harmony4.2 (104.2.0.208C00) OK |
+| 机型 | 系统 | 内核 | 状态 |
+|---|---|---|---|
+| [Huawei Nova 6 5G（WLZ-AN00）](https://github.com/qwe28256/IonStack-HW/releases/tag/WLZ-AN00_5G) | HarmonyOS 4.2 | 5.10.43 | OK |
+| [Huawei MatePad Pro 10.8 WiFi（MRX-W19）](https://github.com/qwe28256/IonStack-HW/releases/tag/MRX-W19_WiFi) | HarmonyOS 4.2.0.208（104.2.0.208C00） | 5.10.43 | OK |
 
 
 ## 文档地图
