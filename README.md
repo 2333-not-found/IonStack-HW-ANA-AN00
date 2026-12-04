@@ -15,12 +15,15 @@
 
 | 机型 | 系统 | 内核 | 状态 |
 |---|---|---|---|
-| [Huawei Nova 6 5G（WLZ-AN00）](https://github.com/qwe28256/IonStack-HW/releases/tag/WLZ-AN00_5G) | HarmonyOS 4.2 | 5.10.43 | OK |
-| [Huawei MatePad Pro 10.8 WiFi（MRX-W19）](https://github.com/qwe28256/IonStack-HW/releases/tag/MRX-W19_WiFi) | HarmonyOS 4.2.0.208（104.2.0.208C00） | 5.10.43 | OK |
-| [Huawei Mate 40 Pro 5G（NOH-AN00）](https://github.com/LuckyEnough-Z/NOH-AN00-temp-root-magisk) | HarmonyOS 4.0.0.136 | 5.10.43 | 移植完成（真机 uid=0/Magisk live；运行需 `TWO_REQUEUE=1`） |
-| [Huawei Mate 30 Pro 4G（LIO-AL00）](https://github.com/djakh564/LIO-AL00-Proot) | HarmonyOS 4.2.0.136 | 5.10.43 | 移植完成（真机 uid=0/permissive/Magisk/KSU，6.8h 稳定） |
-| [HONOR 30 Pro（EBG-AN00）](https://github.com/WM-BT/IonStack-EBG) | HarmonyOS 4.2.0.121 | 5.10.43 | 移植完成（真机 uid=0/permissive/Magisk/Zygisk/LSPosed） |
-| [HONOR V30 Pro（OXF-AN10）](https://github.com/jacket98/oxf-an10-port) | HarmonyOS 4.0.0.118 | 5.10.43 | 移植完成（移植层基于 EBG，真机 5 连成功） |
+| Huawei Nova 6 5G（WLZ-AN00） | HarmonyOS 4.2 | 5.10.43 | [OK](https://github.com/qwe28256/IonStack-HW/releases/tag/WLZ-AN00_5G) |
+| Huawei MatePad Pro 10.8 WiFi（MRX-W19） | HarmonyOS 4.2.0.208（104.2.0.208C00） | 5.10.43 | [OK](https://github.com/qwe28256/IonStack-HW/releases/tag/MRX-W19_WiFi) |
+| Huawei Mate 40 Pro 5G（NOH-AN00）※ | HarmonyOS 4.0.0.136 | 5.10.43 | [OK](https://github.com/LuckyEnough-Z/NOH-AN00-temp-root-magisk) |
+| Huawei Mate 30 Pro 4G（LIO-AL00）※ | HarmonyOS 4.2.0.136 | 5.10.43 | [OK](https://github.com/djakh564/LIO-AL00-Proot) |
+| HONOR 30 Pro（EBG-AN00）※ | HarmonyOS 4.2.0.121 | 5.10.43 | [OK](https://github.com/WM-BT/IonStack-EBG) |
+| HONOR V30 Pro（OXF-AN10）※ | HarmonyOS 4.0.0.118 | 5.10.43 | [OK](https://github.com/jacket98/oxf-an10-port) |
+
+- `OK`：真机验证通过（uid=0 + MAC permissive，部分含 Magisk/Zygisk/LSPosed）；`Fail`：已知不可用。
+- `※`：从下游仓库合并的 target，源码已进本仓 `src/targets/`；**机型专属参数与说明见链接源的 release**。
 
 
 ## 文档地图
@@ -59,17 +62,8 @@ adb shell '/dev/.hagisk_dev/hu -c id'      # uid=0(root) ... context=u:r:shell:s
 环境变量：`EXP_LOG=1`（日志 `/data/local/tmp/exp.log`）、`EXPLOIT_ATTEMPTS`、
 `DIAG_READ=1`（CFI 后只读诊断）、`SLIDE_ONLY=1`（仅 KASLR）。
 
-NOH-AN00（`make PROJECT=NOH-AN00`）真机验证过的配置：
-
-```
-adb shell 'LD_PRELOAD=/data/local/tmp/cve.so EXP_LOG=1 EXP_SYNC_LOG=1 \
-  SLIDE_BASE=0x<trace_dump 结果> HOG_MB=384 TWO_REQUEUE=1 EXP_NO_SYSCALL_CHECK=1 \
-  KERNEL_PAGE_TRIES=3 ROOTSVC=1 SVC_SID=73 SVC_FINAL_INIT=1 SVC_CTX_NAME=off \
-  SVC_PERM=1 SKIP_CGROUP=1 SKIP_HU=1 NO_KEEPER=1 ROOT_SHELL_ONLY=1 KEEP_PERM=1 \
-  /system/bin/true'
-```
-
-`TWO_REQUEUE=1` 是 NOH 的必需路径（EDEADLK 回滚后再 requeue，见 HANDOFF §7）。
+机型专属参数（如 NOH-AN00 的 `TWO_REQUEUE=1`、Kirin 990 移植目标的
+`HKIP_SAFEFORK=1`）不写在本 README，随对应 release 说明发布，见上方状态列链接。
 
 ## 代码布局
 
