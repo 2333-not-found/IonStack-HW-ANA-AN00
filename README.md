@@ -15,15 +15,15 @@
 
 | 机型 | 系统 | 内核 | 状态 |
 |---|---|---|---|
-| Huawei Nova 6 5G（WLZ-AN00） | HarmonyOS 4.2 | 5.10.43 | [OK](https://github.com/qwe28256/IonStack-HW/releases/tag/WLZ-AN00_5G) |
-| Huawei MatePad Pro 10.8 WiFi（MRX-W19） | HarmonyOS 4.2.0.208（104.2.0.208C00） | 5.10.43 | [OK](https://github.com/qwe28256/IonStack-HW/releases/tag/MRX-W19_WiFi) |
-| Huawei Mate 40 Pro 5G（NOH-AN00）※ | HarmonyOS 4.0.0.136 | 5.10.43 | [OK](https://github.com/LuckyEnough-Z/NOH-AN00-temp-root-magisk) |
-| Huawei Mate 30 Pro 4G（LIO-AL00）※ | HarmonyOS 4.2.0.136 | 5.10.43 | [OK](https://github.com/djakh564/LIO-AL00-Proot) |
-| HONOR 30 Pro（EBG-AN00）※ | HarmonyOS 4.2.0.121 | 5.10.43 | [OK](https://github.com/WM-BT/IonStack-EBG) |
-| HONOR V30 Pro（OXF-AN10）※ | HarmonyOS 4.0.0.118 | 5.10.43 | [OK](https://github.com/jacket98/oxf-an10-port) |
+| [Huawei Nova 6 5G（WLZ-AN00）](https://github.com/qwe28256/IonStack-HW/releases/tag/WLZ-AN00_5G) | HarmonyOS 4.2 | 5.10.43 | OK |
+| [Huawei MatePad Pro 10.8 WiFi（MRX-W19）](https://github.com/qwe28256/IonStack-HW/releases/tag/MRX-W19_WiFi) | HarmonyOS 4.2.0.208（104.2.0.208C00） | 5.10.43 | OK |
+| [Huawei Mate 40 Pro 5G（NOH-AN00）※](https://github.com/qwe28256/IonStack-HW/releases/tag/NOH-AN00_5G) | HarmonyOS 4.0.0.136 | 5.10.43 | [OK](https://github.com/LuckyEnough-Z/NOH-AN00-temp-root-magisk) |
+| [Huawei Mate 30 Pro 4G（LIO-AL00）※](https://github.com/qwe28256/IonStack-HW/releases/tag/LIO-AL00_4G) | HarmonyOS 4.2.0.136 | 5.10.43 | [OK](https://github.com/djakh564/LIO-AL00-Proot) |
+| [HONOR 30 Pro（EBG-AN00）※](https://github.com/qwe28256/IonStack-HW/releases/tag/EBG-AN00_5G) | HarmonyOS 4.2.0.121 | 5.10.43 | [OK](https://github.com/WM-BT/IonStack-EBG) |
+| [HONOR V30 Pro（OXF-AN10）※](https://github.com/qwe28256/IonStack-HW/releases/tag/OXF-AN10_5G) | HarmonyOS 4.0.0.118 | 5.10.43 | [OK](https://github.com/jacket98/oxf-an10-port) |
 
-- `OK`：真机验证通过（uid=0 + MAC permissive，部分含 Magisk/Zygisk/LSPosed）；`Fail`：已知不可用。
-- `※`：从下游仓库合并的 target，源码已进本仓 `src/targets/`；**机型专属参数与说明见链接源的 release**。
+- 机型链接到本仓对应 release（`OK` / `Fail` 只表示真机状态）。
+- `※`：从下游仓库合并的 target，源码已进 `src/targets/`；状态列链接指向来源仓库，机型专属参数见本仓 release 说明。
 
 
 ## 文档地图
