@@ -23,7 +23,7 @@
 | [HONOR V30 Pro（OXF-AN10）※](https://github.com/qwe28256/IonStack-HW/releases/tag/OXF-AN10_5G) | HarmonyOS 4.0.0.118 | 5.10.43 | [OK](https://github.com/jacket98/oxf-an10-port) |
 
 - 机型链接到本仓对应 release（`OK` / `Fail` 只表示真机状态）。
-- `※`：从下游仓库合并的 target，源码已进 `src/targets/`；状态列链接指向来源仓库，机型专属参数见本仓 release 说明。
+- `※`：从下游仓库合并的 target，源码已进 `src/targets/`；状态列链接指向来源仓库
 
 
 ## 文档地图
