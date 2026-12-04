@@ -130,7 +130,7 @@ HOST_CC64 ?= aarch64-linux-android$(API64)-clang
 # Some bionic loaders (Kirin 990 / HarmonyOS 4 Android-12 compat layer)
 # SIGSEGV before main() on -static-pie executables — plain -static works.
 # Standard Android targets keep static-pie. Override: EXP_NOSTATICPIE=0/1.
-EXP_NOSTATICPIE ?= $(if $(filter WLZ-AN00 NOH-AN00,$(PROJECT)),1,)
+EXP_NOSTATICPIE ?= $(if $(filter WLZ-AN00 NOH-AN00 LIO-AL00 EBG-AN00 OXF-AN10,$(PROJECT)),1,)
 ifeq ($(EXP_NOSTATICPIE),1)
   EXP_PIE_CFLAG := -fno-pie
   EXP_PIE_LFLAG := -static

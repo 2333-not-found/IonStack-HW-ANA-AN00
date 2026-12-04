@@ -18,6 +18,9 @@
 | [Huawei Nova 6 5G（WLZ-AN00）](https://github.com/qwe28256/IonStack-HW/releases/tag/WLZ-AN00_5G) | HarmonyOS 4.2 | 5.10.43 | OK |
 | [Huawei MatePad Pro 10.8 WiFi（MRX-W19）](https://github.com/qwe28256/IonStack-HW/releases/tag/MRX-W19_WiFi) | HarmonyOS 4.2.0.208（104.2.0.208C00） | 5.10.43 | OK |
 | [Huawei Mate 40 Pro 5G（NOH-AN00）](https://github.com/LuckyEnough-Z/NOH-AN00-temp-root-magisk) | HarmonyOS 4.0.0.136 | 5.10.43 | 移植完成（真机 uid=0/Magisk live；运行需 `TWO_REQUEUE=1`） |
+| [Huawei Mate 30 Pro 4G（LIO-AL00）](https://github.com/djakh564/LIO-AL00-Proot) | HarmonyOS 4.2.0.136 | 5.10.43 | 移植完成（真机 uid=0/permissive/Magisk/KSU，6.8h 稳定） |
+| [HONOR 30 Pro（EBG-AN00）](https://github.com/WM-BT/IonStack-EBG) | HarmonyOS 4.2.0.121 | 5.10.43 | 移植完成（真机 uid=0/permissive/Magisk/Zygisk/LSPosed） |
+| [HONOR V30 Pro（OXF-AN10）](https://github.com/jacket98/oxf-an10-port) | HarmonyOS 4.0.0.118 | 5.10.43 | 移植完成（移植层基于 EBG，真机 5 连成功） |
 
 
 ## 文档地图
