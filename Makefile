@@ -114,6 +114,11 @@ endif
 
 EMBEDDIR ?= build/embed
 
+# The embed dir is shared because exp64_blob.S/hu_blob.S .incbin a fixed path,
+# so a PROJECT switch must invalidate the blobs or a build silently embeds the
+# other target's exp64/hu.
+EMBED_STAMP := $(EMBEDDIR)/.project
+
 EMBED_EXP := $(EMBEDDIR)/cve_exp64_arm64
 EMBED_HU := $(EMBEDDIR)/hu_arm64
 EXP_SRCS := $(call pick_src,exp64/main.c) $(call pick_src,exp64/stack.c)
@@ -125,7 +130,7 @@ HOST_CC64 ?= aarch64-linux-android$(API64)-clang
 # Some bionic loaders (Kirin 990 / HarmonyOS 4 Android-12 compat layer)
 # SIGSEGV before main() on -static-pie executables — plain -static works.
 # Standard Android targets keep static-pie. Override: EXP_NOSTATICPIE=0/1.
-EXP_NOSTATICPIE ?= $(if $(filter WLZ-AN00,$(PROJECT)),1,)
+EXP_NOSTATICPIE ?= $(if $(filter WLZ-AN00 NOH-AN00,$(PROJECT)),1,)
 ifeq ($(EXP_NOSTATICPIE),1)
   EXP_PIE_CFLAG := -fno-pie
   EXP_PIE_LFLAG := -static
@@ -177,11 +182,16 @@ $(OUTDIR):
 $(EMBEDDIR):
 	mkdir -p $@
 
+FORCE:
+$(EMBED_STAMP): FORCE | $(EMBEDDIR)
+	@[ "`cat $@ 2>/dev/null`" = "$(PROJECT)" ] || echo "$(PROJECT)" > $@
+
 # Makefile is a prerequisite on purpose: the static-pie/-static choice lives
 # here (EXP_NOSTATICPIE) and a flag change must rebuild the blob.  A stale
 # embed cost days of debugging before (MEMORY.md §4.7) and the Kirin 990
 # loader SIGSEGVs before main() on -static-pie.
-$(EMBED_EXP): $(EXP_SRCS) src/kernelsnitch/utils.h Makefile | $(EMBEDDIR)
+$(EMBED_EXP): $(EXP_SRCS) $(TARGET_DIR)/common.h $(TARGET_HEADER) src/offset.h \
+    src/common.h src/kernelsnitch/utils.h Makefile $(EMBED_STAMP) | $(EMBEDDIR)
 	$(EXP_CC) $(EXP_CFLAGS) $(EXP_SRCS) $(EXP_LDFLAGS) -o $@
 	@file $@
 	sha256sum $@
@@ -190,7 +200,7 @@ $(EXP_OUT): $(EMBED_EXP) | $(OUTDIR)
 	cp $< $@
 	sha256sum $@
 
-$(EMBED_HU): $(call pick_src,hu.c) Makefile | $(EMBEDDIR)
+$(EMBED_HU): $(call pick_src,hu.c) $(TARGET_DIR)/common.h $(TARGET_HEADER) Makefile $(EMBED_STAMP) | $(EMBEDDIR)
 	$(TARGET_CC) $(TARGET_FLAGS) $(PIE_CFLAGS) $(WARN_CFLAGS) $(TARGET_CFLAGS) \
 	  $< $(TARGET_PIE_LDFLAGS) -o $@
 	sha256sum $@
