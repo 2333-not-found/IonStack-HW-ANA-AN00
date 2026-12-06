@@ -18,3 +18,10 @@ target_generator/config.txt
 
 # Test targets / QEMU test environments
 tests-targets/
+
+# Build counter / device artifacts (never committed)
+ver.txt
+exp.log
+*.ko
+junk.bin
+escalate_*_log.txt

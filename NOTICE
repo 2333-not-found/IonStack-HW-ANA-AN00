@@ -11,3 +11,14 @@ Portions of this software are based on:
   https://github.com/BuSung-dev/CVE-2026-43499-S25U
 - F-19-F/IonStackQuest3
   https://github.com/F-19-F/IonStackQuest3
+
+--------------------------------------------------------------------
+This repository is a downstream fork of IonStack-HW.
+
+Changes by the fork (2026-11): the ANA-AN00 target directory
+(src/targets/ANA-AN00), the docs/ and tools/ trees, and two lines of
+the Makefile.  The framework itself (src/, src/kernelsnitch/,
+target_generator/, ARCHITECTURE.md, OPTIMIZATION.md) is upstream work
+and is redistributed unchanged under the same license.
+
+Porting-delta documentation: docs/DELTA.md

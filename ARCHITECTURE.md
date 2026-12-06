@@ -73,3 +73,50 @@ target          target.h          唯一设备相关单点
 
 slab 读被 HARDENED_USERCOPY 挡且开关只读；vmemmap 经 configfs 读 fault；reclaim
 概率性 + stamp 极窗竞态。详见 OPTIMIZATION.md。
+
+## 6. ANA-AN00 移植记录（本 fork 增补）
+
+目标目录 `src/targets/ANA-AN00/` 是 `WLZ-AN00` 的**复制 + 三文件修改**：
+
+```
+$ git diff --no-index --stat src/targets/WLZ-AN00 src/targets/ANA-AN00
+ fops.c   | 421 ++++++++++++++++++--
+ slide.c  |  13 +-
+ target.h |  46 +--
+```
+
+其余 19 个文件逐字节相同——分层的价值就在这里：**换设备只动 target + 两处编排**。
+
+### 6.1 契约 §4.1/§4.2 的实测结论：偏移不是线性平移
+
+同 SoC（Kirin 990）同内核版本（5.10.43）的两台机器，偏移差值是**分段**的：
+
+| 区段 | Δ（ANA − WLZ） | 说明 |
+|---|---|---|
+| `ashmem_*` 函数体 | `-0x44` | ashmem 驱动内部有函数增删 |
+| `configfs_*` / `noop_llseek` / slide 符号 | `-0x30` | 更早的 text 段 |
+| `.cfi_jt` 跳板 | `-0x08` ~ `-0x1c` | 每个槽独立，**无统一规律** |
+| `ashmem_fops` / `anon_pipe_buf_ops` | `-0x12c0` | 含指针的 .data 表随 text 平移 |
+| `ashmem_misc.fops` / `init_cred` / `cred_jar` / `selinux_state` / `security_hook_heads` / `__per_cpu_offset` / `mem_section` | `0` | 布局由源码 + 配置长度决定 |
+| `__bss_stop` | `-0x1a0` | .bss 收缩 |
+
+所以"text 一律 -0x30"是错的。**必须逐符号取，`__cfi_jt` 单独扫。**
+
+### 6.2 结构偏移的陷阱：`CONFIG_DEBUG_CREDENTIALS`
+
+ANA-AN00 **未开**该选项：`cred->uid@0x00`、`cred->security@0x78`、`MM_STRUCT_SZ=0x3c0`。
+同族 Kirin 9K / 5.10.43 的另一份公开 target（`huawei_noh-an01_5_10_43`）**开了**，
+其 `cred->uid@0x14`、`cred->security@0x90`。照抄会直接在 `commit_creds` 崩。
+
+### 6.3 顺序约束（本 fork 修掉的 bug）
+
+`pshm->perm_ok = 1`（假 policydb 生效）**必须早于** `pshm->svc_go = 1`。
+两个 worker 都阻塞在 `svc_go` 上；旧序下 gid 交接拿不到 gid 位。见 `fops.c` 中
+标了 `ORDERING:` 的注释块，以及 `docs/EVIDENCE.md` §1 的一处"机理未证实"注记。
+
+### 6.4 新开关的归属
+
+`ANA_DIAG` / `ANA_TCRED` / `ANA_SWEEP` / `SVC_PERM` / `SVC_HVC3` / `SVC_PI_CLEAN` /
+`KSU_LATE` / `KSU_KO` / `KSU_ALIAS` 全部**默认关闭**，只在 `fops.c` 的编排层开花，
+不改任何模块接口。`KSU_*` 三个是设备可行性研究（否定结论），不是框架能力——
+回馈上游时应当去掉，见 `docs/DELTA.md` §5。

@@ -61,3 +61,47 @@ pstore / 真机复核。设备：WLZ-AN00 / Kirin990 / 5.10.43。
 1. reclaim 命中概率性（盲吸）；miss 安全重试，不 panic。
 2. fake-jar 多 CPU 窗口 ~100µs 非零；根治需读 slab，被 usercopy+只读开关阻断。
 3. stamp/trigger 极窗竞态固有；fake_task 加固消除 NULL-cpus_ptr 一类。
+## 11. 本 fork 的增量实验（ANA-AN00）
+
+> 设备：HUAWEI P40 ANA-AN00 / Kirin 990 5G / 5.10.43 / HarmonyOS 4.2.0.121。
+> 全部结论来自 `docs/logs/ion_cve-v*.txt`；本节只记「上游没有的部分」。
+
+### 11.1 主路径上的两处修改
+
+| 修改 | 依据 | 效果 |
+|---|---|---|
+| `perm_ok=1` 提前到 `svc_go=1` 之前 | 旧序下 worker 的 gid 位永远为 2000 | gid 0 到位（v14） |
+| 安全 miss 判据 `pread==0 ⇒ not_hijacked` | 上游 R7 已定规则，ANA 上首次实测生效 | 同 boot 重试，不再白烧 attempts |
+
+### 11.2 模块签名闸门（三段式，结论是否定的）
+
+| 步骤 | 变量 | 结果 |
+|---|---|---|
+| 打开闸门 | `KSU_LATE` | `sig_enforce 1→0`、`modules_disabled=0`、`lockdown_head=0` |
+| 父进程加载 | `KSU_LATE` | 全 `EPERM(1)` —— 父进程仍是 shell cred，只证明 `capable()` |
+| worker 加载 | `KSU_LATE`+`KSU_KO` | `CapEff=000001ffffffffff`；`junk`→`ENOEXEC(8)`；真 `.ko`→`ENOENT(2)` |
+
+`ENOEXEC` 是决定性的一步：它说明**签名检查已经被跳过**，失败发生在 ELF 解析之后。
+再往后的 `Unknown symbol` 无法用清标志绕过——本内核 `# CONFIG_KPROBES is not set`，
+KSU 的 hook 后端无载体。完整推理见 `docs/LIMITS.md` §1。
+
+### 11.3 线性映射别名（结论未取得）
+
+`KSU_ALIAS`：`__pa(x)=x-kimage_voffset`，`alias = PAGE_OFFSET + __pa(x) - memstart_addr`。
+读 `kimage_voffset@0x2620388`、`memstart_addr@0x2620378`；`memstart=0` 是**合法值**
+（`__pa(_text)=0x80000` 自洽），早期把 `memstart != 0` 当守卫 ⇒ 整段被跳过（v13）。
+修好后重跑（v15）在 slide 之后整机中断，**没有得到结论**。
+理论预期：`mark_linear_text_alias_ro()` 已把 `[_text,__init_begin)` 的别名置 RO。
+
+### 11.4 下游接线的两条实测数据（详见 docs/INTEGRATION.md）
+
+- ReZygisk 需要伪造 APatch（`apd 10655`）才启动；zygote 注入成功但 **App 子进程无模块**，
+  Zygisk Next 表现相同 ⇒ 瓶颈在华为定制 zygote，不在 Zygisk 实现。
+- PIF 的 `FORCE_DENYLIST_UNMOUNT` 会 `setns` 把 GMS 切进残缺 mount namespace
+  （mountinfo 762/129 → 530/2），表现为 `NETWORK_ERROR`；二进制补丁跳过该调用后恢复。
+
+### 11.5 与上游 §9 的差异
+
+上游 §9 的 `elapsed_ms≈15.5–18.7s`、`hu deploy ok=1 cgroup_root=1`、浸泡 328–443s
+均为 **WLZ-AN00** 数据。ANA-AN00 目前只验证到：完整链跑通（v14）+ `hu -c id` 形态；
+**浸泡与 cgroup 未回归**，不要引用上游数字。
